@@ -774,18 +774,19 @@ function finishBossCine() {
 }
 
 function updateSpawner(dt) {
-  if (G.cine) return;
+  // Durante a cinemática ou a luta de chefe a arena é só do chefe:
+  // nada de spawner comum e o relógio da onda fica congelado.
+  if (G.cine || G.bossAlive) return;
   G.waveTimer += dt;
   if (G.waveTimer >= WAVE_TIME) {
     G.waveTimer -= WAVE_TIME; G.wave++; startWave();
-    if (G.cine) return; // chefe assumiu a arena neste quadro
+    return;
   }
   G.spawnTimer -= dt;
   if (G.spawnTimer > 0) return;
   const w = G.wave;
   if (G.enemies.length >= 72) { G.spawnTimer = 0.35; return; }
   let interval = Math.max(0.3, 1.25 - w * 0.055);
-  if (G.bossAlive) interval *= 2.4;
   G.spawnTimer = interval * rand(0.75, 1.25);
   const pool = [['grunt', 10]];
   if (w >= 2) pool.push(['darter', 6 + Math.min(6, w)]);
