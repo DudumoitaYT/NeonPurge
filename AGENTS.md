@@ -16,7 +16,7 @@ Guia operacional para agentes. Estado atual: `STATE.md`.
 - Loja/carteira: `SAVE_KEYS`, `MAPS`, `SKINS`, `WEAPONS`, `ownedItems`, `openShop`, `closeShop`, `buyOrEquip`, `renderShop`, `refreshWallet`.
 - Melhorias: `UPGRADES`, `currentChoices`, `chooseUpgrade`.
 - Inimigos: `ENEMY_TYPES`, `spawnEnemy(type, x, y, bossIdx)`, `updateEnemies`, `drawEnemies`, `killEnemy`.
-- Chefes: `BOSSES`, `bossForWave(w)`, `updateBoss`, `paintBoss`, `drawBossExtras`, `G.bossAlive`.
+- Chefes: `BOSSES`, `bossForWave(w)`, `beginBossCine`/`updateBossCine`/`G.cine` (cinemática dentro de `playing`), `updateBoss`, `paintBoss`, `drawBossExtras`, `drawBossCine`, `updateSinguls`/`G.singuls`, `G.bossAlive`.
 - Armas: `firePlayer`, `weaponById`, `splashDamage`, `chainLightning`.
 - XP/efeitos: `drawOrbs`, `G.arcs`/`drawArcs`, `G.hazards`/`updateHazards`/`drawHazards`.
 - HUD/áudio: `drawHUD`, `drawBullets`, `drawEnemyBullets`, `SFX` (`SFX.shoot(style)` por arma).
@@ -27,12 +27,13 @@ Guia operacional para agentes. Estado atual: `STATE.md`.
 - MinGit: `%LOCALAPPDATA%\Programs\Git\cmd\git.exe` (PATH do usuário; em sessão antiga, usar o caminho completo ou adicionar `...\Git\cmd` ao PATH).
 - Sem Node e sem PIL. Temporários em `%LOCALAPPDATA%\Temp\opencode` (no Python, `os.environ["TEMP"]` aponta para `...\Local\Temp`: ajustar o caminho). Apagar tudo ao fim.
 - Receita: copiar `index.html` para temp, injetar `<script>` antes de `</body>`, rodar `msedge --headless=new --disable-gpu --no-first-run --hide-scrollbars --window-size=1280,800 --user-data-dir=<perfil-tmp> --virtual-time-budget=N --dump-dom file:///.../teste.html` e ler o JSON em `<pre id="out">` (com `html.unescape`).
-- Screenshot: `--screenshot=<png>`; sem PIL, recortar/ampliar com HTML + `<img src="data:image/png;base64,...">` e novo screenshot.
+- Screenshot: `--screenshot=<png>`; sem PIL, recortar/ampliar com HTML + `<img src="data:image/png;base64,...">` e novo screenshot. Não sobrescrever `requestAnimationFrame`: usar `hold(true)` + `step(0)` e deixar o loop renderizar (um resize tardio limparia o canvas).
 - `--virtual-time-budget` BAIXO (15.000–30.000); alto (ex.: 300.000) queima o orçamento no `requestAnimationFrame` e leva minutos.
 - Estresse longo (5 armas × 3.600 quadros) é caro e foi pulado a pedido do usuário: não rodar salvo pedido explícito.
 - Persistência: 2 cargas com o mesmo `--user-data-dir`. Viewport útil ~1256×708 (janela 1280×800).
 - `__NP` fluxo: `hold(true)` congela update (render segue); `step(dt)` = update + render; `tick(dt)` = só update; `startGame`, `chooseUpgrade(i)`, `spawnEnemy`, `killEnemy`, `gainXp`, `hurtPlayer`, `tryDash`, `pauseGame`, `resumeGame`, `quitToMenu`, `G`, `state`, `choices`.
-- `__NP` loja/dados: `setCredits`, `buyOrEquip('maps'|'skins', id)`, `openShop`, `closeShop`, `setTab('skins')`, getters `credits`, `owned`, `activeMapId`, `activeSkinId`, `shopTab`, `best`; `UPGRADES`, `WEAPONS`, `BOSSES`, `ENEMY_TYPES`, `bossForWave`, `weaponById`, `firePlayer`, `splashDamage`, `chainLightning`.
+- `__NP` loja/dados: `setCredits`, `buyOrEquip('maps'|'skins', id)`, `openShop`, `closeShop`, `setTab('skins')`, getters `credits`, `owned`, `activeMapId`, `activeSkinId`, `shopTab`, `best`; `UPGRADES`, `WEAPONS`, `BOSSES`, `ENEMY_TYPES`, `bossForWave`, `weaponById`, `firePlayer`, `splashDamage`, `chainLightning`, `BOSS_EVERY`, `BOSS_CINE_TIME`, `BOSS_HP`, `finishBossCine`.
+- Chefe em teste: `spawnEnemy('boss', x, y, idx)`; com `hold(true)`, `tick(dt)` avança cinemática/chefe; `finishBossCine()` pula a cena.
 - Ponteiro: `window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX, clientY }))`; `canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', button: 0, clientX, clientY }))`.
 
 ## Pegadinhas do ambiente

@@ -6,33 +6,35 @@
 
 - **Status:** estável, jogável e validado; sem pendências de jogo.
 
-- **Último commit relevante:** `cb416da` — jogo completo (loja, armas por nave, 4 chefes, variações de inimigos).
+- **Último commit relevante:** `aae46c5` — docs enxutos e remoção do `README.md`.
 
 - **Próximo passo:** nenhum.
 
 ## Escopo existente
 
-- Arcade de sobrevivência em arena (Canvas 2D + WebAudio sintetizado, 5 fundos procedurais, partículas e tremor de tela), ondas de 20 s que escalam, chefes a cada 5 ondas em rotação com fase de fúria.
+- Arcade de sobrevivência em arena (Canvas 2D + WebAudio sintetizado, 5 fundos procedurais, partículas e tremor de tela), ondas de 20 s que escalam; chefes a cada 4 ondas (`BOSS_EVERY`).
 
-- Level-up com 12 melhorias (clique ou teclas 1/2/3), dash, pausa, recorde e carteira persistente em `localStorage` (1 ponto = 1 crédito).
+- Entrada de chefe com cinemática: purga inimigos/projéteis/perigos, portal, título gigante e nome + barra grandes no topo; jogador invulnerável durante a cena.
 
-- 5 skins, cada uma com arma própria (projétil, som e mecânica de tiro), e 5 mapas; loja com vitrines animadas em que comprar já equipa.
+- Chefes reformulados e mais duros: Devorador (mordida em investida, espiral, filhotes), Sentinela (feixes giratórios, lâminas orbitais, satélites), Colosso (campo de atração, investida com "EXPOSTO!", singularidades), Fênix (penas teleguiadas, chuva de meteoros, lacaios); todos com fase de fúria.
 
-- Inimigos base + 4 variações (ondas 5–8) + filhotes do divisor; XP em losangos verde-menta distintos das balas inimigas (esferas com anel de perigo); HUD com nome da arma e barra/nome do chefe.
+- Mapa Circuito refeito: placa-mãe azul-marinho profunda com trilhas finas e pulsos discretos, sem competir com XP verde nem projéteis.
+
+- Level-up com 12 melhorias, dash, pausa, recorde e carteira em `localStorage` (1 ponto = 1 crédito); 5 skins com armas próprias e 5 mapas; loja com vitrines animadas em que comprar já equipa.
 
 - Desktop + toque (joystick virtual, botão DASH, mira automática); `window.__NP` para testes; docs vivas: `AGENTS.md` e este arquivo (`README.md` removido).
 
 ## Última validação
 
-- **Data:** sessão que gerou o commit `cb416da` (scripts temporários de teste já apagados).
+- **Data:** 2026-12-30 (antes do commit desta mudança).
 
-- **Funcional:** 58/58 checks, 0 erros — armas, variações de inimigos, mecânicas dos 4 chefes (fúria, ricochete, meteoros, lacaios), rotação por onda, distinção visual XP × projétil por pixels e estresse curto de 4.800 quadros (5 armas × 4 chefes).
+- **Funcional:** 63/63 checks, 0 erros — cadência e rotação de chefes, cinemática (purga, spawn, iframe, duração), kits dos 4 chefes (mordida, espiral, lâminas, feixes, singularidades, penas teleguiadas, meteoros, lacaios), fúria, morte do chefe, HP escalonado, loja, level-up, dash, pausa.
 
-- **Regressão:** 53/53 checks, 0 erros — 43 na 1ª carga + 10 na 2ª com persistência entre recargas (loja, compras/equipar, Esc/botões, level-up por clique e tecla, pausa, dash, morte, créditos, recorde e 25 combinações mapa × skin).
+- **Regressão:** loja/carteira (comprar já equipa, abas), mapa Circuito equipado no jogo, skin solar, melhoria, dash, pausa, retomar.
 
-- **Revisão visual:** screenshots de menu, loja desktop/celular, XP × balas, 5 armas, variações de inimigos e 4 chefes, aprovados após polimentos.
+- **Revisão visual:** screenshots do Circuito em jogo e na loja, cinemática (portal/invocação desktop e compacto), 4 chefes (inclui barra de fúria) e ausência de sobreposição de rótulos.
 
-- **NÃO testado:** estresse longo (5 armas × 3.600 quadros, passando da onda 40) — pulado a pedido do usuário. Após a remoção do `README.md` (só documentação) nenhum teste foi reexecutado.
+- **NÃO testado:** estresse longo (5 armas × 3.600 quadros) — pulado a pedido do usuário; só rodar com pedido explícito.
 
 ## Pendências e limitações conhecidas
 
@@ -44,8 +46,8 @@
 
 ## Histórico recente
 
-- 2026-12-30 — `AGENTS.md` e `STATE.md` reescritos de forma enxuta; `README.md` removido.
+- 2026-12-30 — Chefes a cada 4 ondas com cinemática, barra grande no topo, kits reformulados e mapa Circuito azul-marinho.
 
-- 2026-12-30 — Criação de `AGENTS.md` e `STATE.md` (`87711bb`).
+- 2026-12-30 — `AGENTS.md` e `STATE.md` reescritos de forma enxuta; `README.md` removido (`aae46c5`).
 
-- 2026-12-30 — Commit inicial `cb416da`: jogo com loja, armas por nave, 4 chefes e variações de inimigos.
+- 2026-12-30 — Jogo completo com loja, armas por nave, 4 chefes e variações de inimigos (`cb416da`).
