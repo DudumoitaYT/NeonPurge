@@ -6,7 +6,7 @@
 
 - **Status:** estável, jogável e validado; sem pendências de jogo.
 
-- **Último commit relevante:** `aae46c5` — docs enxutos e remoção do `README.md`.
+- **Último commit relevante:** `5d0fa99` — chefes com cinemática/barra no topo, chefes a cada 4 ondas e Circuito refeito.
 
 - **Próximo passo:** nenhum.
 
@@ -16,7 +16,7 @@
 
 - Entrada de chefe com cinemática: purga inimigos/projéteis/perigos, portal, título gigante e nome + barra grandes no topo; jogador invulnerável durante a cena.
 
-- Chefes reformulados e mais duros: Devorador (mordida em investida, espiral, filhotes), Sentinela (feixes giratórios, lâminas orbitais, satélites), Colosso (campo de atração, investida com "EXPOSTO!", singularidades), Fênix (penas teleguiadas, chuva de meteoros, lacaios); todos com fase de fúria.
+- Chefes reformulados, mais duros e frenéticos: mais golpes por ciclo, telegraphs mais curtos, movimento/projéteis mais rápidos e fúria agressiva; Devorador (mordida em investida, espiral), Sentinela (feixes giratórios, lâminas orbitais, satélites), Colosso (campo de atração, investida com "EXPOSTO!", singularidades), Fênix (penas teleguiadas, chuva de meteoros, lacaios).
 
 - Mapa Circuito refeito: placa-mãe azul-marinho profunda com trilhas finas e pulsos discretos, sem competir com XP verde nem projéteis.
 
@@ -28,11 +28,11 @@
 
 - **Data:** 2026-12-30 (antes do commit desta mudança).
 
-- **Funcional:** 63/63 checks, 0 erros — cadência e rotação de chefes, cinemática (purga, spawn, iframe, duração), kits dos 4 chefes (mordida, espiral, lâminas, feixes, singularidades, penas teleguiadas, meteoros, lacaios), fúria, morte do chefe, HP escalonado, loja, level-up, dash, pausa.
+- **Funcional:** 25/25 checks, 0 erros — cadência frenética dos 4 chefes (mordidas, espirais, feixes, investidas, "EXPOSTO!", singularidades, penas teleguiadas, meteoros, lacaios), fúria mais intensa, pico de projéteis, morte limpando a arena, cinemática, loja, level-up, dash e pausa.
 
-- **Regressão:** loja/carteira (comprar já equipa, abas), mapa Circuito equipado no jogo, skin solar, melhoria, dash, pausa, retomar.
+- **Regressão:** loja/carteira (comprar já equipa), Circuito no jogo, cinemática de chefe na onda 4, `finishBossCine`, sem NaN durante 12 s por chefe (normal e fúria).
 
-- **Revisão visual:** screenshots do Circuito em jogo e na loja, cinemática (portal/invocação desktop e compacto), 4 chefes (inclui barra de fúria) e ausência de sobreposição de rótulos.
+- **Revisão visual:** screenshots dos 4 chefes em luta e da fúria do Devorador e do Colosso; padrões legíveis e barra de chefe sem sobreposição.
 
 - **NÃO testado:** estresse longo (5 armas × 3.600 quadros) — pulado a pedido do usuário; só rodar com pedido explícito.
 
@@ -46,8 +46,8 @@
 
 ## Histórico recente
 
-- 2026-12-30 — Chefes a cada 4 ondas com cinemática, barra grande no topo, kits reformulados e mapa Circuito azul-marinho.
+- 2026-12-30 — Chefes mais frenéticos: ataques mais frequentes, telegraphs curtos, mais lacaios/projéteis e fúria agressiva.
 
-- 2026-12-30 — `AGENTS.md` e `STATE.md` reescritos de forma enxuta; `README.md` removido (`aae46c5`).
+- 2026-12-30 — Chefes a cada 4 ondas com cinemática, barra grande no topo, kits reformulados e Circuito azul-marinho (`5d0fa99`).
 
 - 2026-12-30 — Jogo completo com loja, armas por nave, 4 chefes e variações de inimigos (`cb416da`).

@@ -488,13 +488,13 @@ const weaponById = id => WEAPONS[id] || WEAPONS.cyan;
 
 // 4 chefes que se revezam a cada 4 ondas, cada um com mecânicas próprias.
 const BOSSES = [
-  { id: 'devorador', name: 'Devorador Neon',         color: '#ff3d81', color2: '#ff9a3d', hpMul: 1,    speed: 54,
+  { id: 'devorador', name: 'Devorador Neon',         color: '#ff3d81', color2: '#ff9a3d', hpMul: 1,    speed: 66,
     sub: 'O DEVORADOR NEON DESPERTOU' },
-  { id: 'sentinela', name: 'Sentinela Prisma',       color: '#4da6ff', color2: '#9bfbff', hpMul: 0.92, speed: 68,
+  { id: 'sentinela', name: 'Sentinela Prisma',       color: '#4da6ff', color2: '#9bfbff', hpMul: 0.92, speed: 82,
     sub: 'A SENTINELA PRISMA SE ATIVOU' },
-  { id: 'colosso',   name: 'Colosso Gravitacional',  color: '#a06bff', color2: '#e0ccff', hpMul: 1.14, speed: 48,
+  { id: 'colosso',   name: 'Colosso Gravitacional',  color: '#a06bff', color2: '#e0ccff', hpMul: 1.14, speed: 58,
     sub: 'O COLOSSO GRAVITACIONAL EMERGE' },
-  { id: 'fenix',     name: 'Fênix Solar',            color: '#ffb03a', color2: '#ffe08a', hpMul: 1.06, speed: 58,
+  { id: 'fenix',     name: 'Fênix Solar',            color: '#ffb03a', color2: '#ffe08a', hpMul: 1.06, speed: 70,
     sub: 'A FÊNIX SOLAR RENASCE' }
 ];
 const BOSS_EVERY = 4; // um chefe a cada 4 ondas (menos espera entre eles)
@@ -663,12 +663,12 @@ function spawnEnemy(type, x, y, bossIdx) {
     seed: rand(0, TAU), ringT: isBoss && bd.id === 'sentinela' ? 2.6 : 1.4, shotT: 0.9, ringN: rand(0, TAU), dead: false,
     // estado dos chefes e das variações
     boss: bi, fuse: 0, healT: rand(1.8, 2.8), healPulse: 0, orbit: Math.random() < 0.5 ? 1 : -1, orbitA: rand(0, TAU),
-    beamT: isBoss ? 1.5 : 0, beamPhase: 'idle', beamAngle: 0, beamDir: Math.random() < 0.5 ? 1 : -1, beamK: 0, beamN: 0,
-    chargeT: isBoss ? 2.8 : 0, chargeState: 'idle', chargeDx: 0, chargeDy: 0, chargeN: 1, chargeFull: 0.72,
-    summonT: isBoss ? 2.6 : 0, meteorT: isBoss ? 1.5 : 0, featherT: isBoss ? 2.2 : 0,
-    singT: isBoss ? 2.6 : 0, bladeA: 0,
-    biteT: isBoss ? 1.9 : 0, biteState: 'idle', biteDx: 0, biteDy: 0,
-    spiralT: 0, spiralCd: isBoss ? 2.4 : 0, spiralGap: 0, spiralA: 0,
+    beamT: isBoss ? 1.2 : 0, beamPhase: 'idle', beamAngle: 0, beamDir: Math.random() < 0.5 ? 1 : -1, beamK: 0, beamN: 0,
+    chargeT: isBoss ? 1.8 : 0, chargeState: 'idle', chargeDx: 0, chargeDy: 0, chargeN: 1, chargeFull: 0.72,
+    summonT: isBoss ? 2.0 : 0, meteorT: isBoss ? 1.0 : 0, featherT: isBoss ? 1.6 : 0,
+    singT: isBoss ? 1.8 : 0, bladeA: 0,
+    biteT: isBoss ? 1.4 : 0, biteState: 'idle', biteDx: 0, biteDy: 0,
+    spiralT: 0, spiralCd: isBoss ? 1.8 : 0, spiralGap: 0, spiralA: 0,
     introT: 0, hpShown: hp, enraged: false
   };
   G.enemies.push(e);
@@ -1531,54 +1531,54 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
   if (bd.id === 'sentinela') {
     // --- 1) Sentinela Prisma: feixes giratórios + lâminas orbitais + anéis + satélites ---
     e.angle = aim;
-    sp *= enr ? 1.3 : 1;
-    const radial = d > 340 ? 1 : d < 240 ? -0.75 : 0;
-    e.x += (nx * radial - ny * 0.72 * e.orbit) * sp * dt;
-    e.y += (ny * radial + nx * 0.72 * e.orbit) * sp * dt;
+    sp *= enr ? 1.35 : 1;
+    const radial = d > 320 ? 1 : d < 220 ? -0.85 : 0;
+    e.x += (nx * radial - ny * 0.95 * e.orbit) * sp * dt;
+    e.y += (ny * radial + nx * 0.95 * e.orbit) * sp * dt;
     e.x = clamp(e.x, e.r + 12, W - e.r - 12); e.y = clamp(e.y, e.r + 12, H - e.r - 12);
-    // lâminas orbitais: 2 (3 na fúria) girando perto do corpo
-    e.bladeA += dt * (enr ? 3.1 : 2.35) * e.orbit;
+    // lâminas orbitais: 2 (3 na fúria) girando rápido perto do corpo
+    e.bladeA += dt * (enr ? 4.0 : 2.9) * e.orbit;
     const nb = enr ? 3 : 2, blR = e.r + 74;
     for (let i = 0; i < nb; i++) {
       const ba = e.bladeA + i * TAU / nb;
       const bx = e.x + Math.cos(ba) * blR, by = e.y + Math.sin(ba) * blR;
       if (hyp(p.x - bx, p.y - by) < 19 + p.r * 0.5) hurtPlayer(13 * dmg);
-      if (Math.random() < dt * 16) particle(bx, by, -Math.sin(ba) * 60 * e.orbit, Math.cos(ba) * 60 * e.orbit, 0.25, 2.4, bd.color2);
+      if (Math.random() < dt * 24) particle(bx, by, -Math.sin(ba) * 60 * e.orbit, Math.cos(ba) * 60 * e.orbit, 0.25, 2.4, bd.color2);
     }
     // feixes laser
     e.beamT -= dt;
     if (e.beamPhase === 'idle') {
       if (e.beamT <= 0) {
-        e.beamPhase = 'charge'; e.beamT = enr ? 0.6 : 0.8; e.beamK = 0;
+        e.beamPhase = 'charge'; e.beamT = enr ? 0.46 : 0.62; e.beamK = 0;
         e.beamAngle = aim + rand(-0.5, 0.5); e.beamDir = Math.random() < 0.5 ? 1 : -1;
         e.beamN = enr ? 3 : 2;
         floatText(e.x, e.y - e.r - 16, 'FEIXES!', bd.color2, 18, 0.8);
       }
     } else if (e.beamPhase === 'charge') {
-      const full = enr ? 0.6 : 0.8;
+      const full = enr ? 0.46 : 0.62;
       e.beamK = 1 - clamp(e.beamT / full, 0, 1);
-      e.beamAngle += e.beamDir * 0.5 * dt;
+      e.beamAngle += e.beamDir * 0.7 * dt;
       if (e.beamT <= 0) {
-        e.beamPhase = 'fire'; e.beamT = enr ? 1.0 : 0.8;
+        e.beamPhase = 'fire'; e.beamT = enr ? 1.2 : 0.95;
         SFX.eshoot(); addShake(6); shockwave(e.x, e.y, e.r + 70, bd.color, 0.35, 4);
-        bossRing(e, enr ? 10 : 8, 145 + w * 2, 10 * dmg, 5.5, bd.color, 6);
+        bossRing(e, enr ? 12 : 9, 165 + w * 2.5, 10 * dmg, 5.5, bd.color, 6);
       }
     } else {
-      e.beamAngle += e.beamDir * (enr ? 1.3 : 1.0) * dt;
+      e.beamAngle += e.beamDir * (enr ? 1.65 : 1.25) * dt;
       const count = e.beamN || (enr ? 3 : 2), len = Math.max(W, H) * 1.6;
       for (let i = 0; i < count; i++) {
         const a = e.beamAngle + i * TAU / count, ux = Math.cos(a), uy = Math.sin(a);
         const t = clamp((p.x - e.x) * ux + (p.y - e.y) * uy, 0, len);
         if (hyp(p.x - (e.x + ux * t), p.y - (e.y + uy * t)) < 10 + p.r * 0.5) { hurtPlayer((enr ? 21 : 17) * dmg); break; }
       }
-      if (e.beamT <= 0) { e.beamPhase = 'idle'; e.beamT = enr ? 1.7 : 2.5; }
+      if (e.beamT <= 0) { e.beamPhase = 'idle'; e.beamT = enr ? 0.95 : 1.5; }
     }
-    e.ringT -= dt; e.ringN += dt * 0.55;
-    if (e.ringT <= 0) { e.ringT = enr ? 3.0 : 4.2; bossRing(e, enr ? 14 : 10, 155 + w * 3, 11 * dmg, 6, bd.color, 6); }
+    e.ringT -= dt; e.ringN += dt * 0.7;
+    if (e.ringT <= 0) { e.ringT = enr ? 1.9 : 2.8; bossRing(e, enr ? 16 : 11, 190 + w * 3.5, 11 * dmg, 6, bd.color, 6); }
     // satélites prisma (lacaios)
     e.summonT -= dt;
     if (e.summonT <= 0) {
-      e.summonT = enr ? 7.5 : 10.5;
+      e.summonT = enr ? 4.6 : 6.8;
       const n = G.enemies.length > 40 ? 0 : (enr ? 2 : 1);
       for (let i = 0; i < n; i++) {
         const a = rand(0, TAU);
@@ -1593,7 +1593,7 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
     const GR = 485;
     if (d < GR) {
       const k = 1 - d / GR;
-      const pull = (enr ? 330 : 215) * k * k + (enr ? 28 : 17);
+      const pull = (enr ? 370 : 245) * k * k + (enr ? 30 : 19);
       p.x = clamp(p.x - nx * pull * dt, p.r + 4, W - p.r - 4);
       p.y = clamp(p.y - ny * pull * dt, p.r + 4, H - p.r - 4);
       if (Math.random() < dt * 22) {
@@ -1601,18 +1601,18 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
         particle(p.x + Math.cos(a) * 150, p.y + Math.sin(a) * 150, -Math.cos(a) * 180, -Math.sin(a) * 180, 0.5, 2.4, bd.color);
       }
     }
-    // lança singularidades lentas que puxam o jogador
+    // lança singularidades que puxam o jogador (mais e mais rápido)
     e.singT -= dt;
     if (e.singT <= 0 && e.chargeState !== 'dash') {
-      e.singT = enr ? 3.6 : 5.2;
-      const n = enr ? 2 : 1;
-      for (let i = 0; i < n && G.singuls.length < 4; i++) {
-        const a = aim + (i ? 0.55 : -0.45) * (Math.random() < 0.5 ? 1 : -1);
+      e.singT = enr ? 2.2 : 3.3;
+      const n = enr ? 3 : 2;
+      for (let i = 0; i < n && G.singuls.length < 6; i++) {
+        const a = aim + (i - (n - 1) / 2) * 0.55;
         G.singuls.push({
           x: e.x + Math.cos(a) * (e.r + 14), y: e.y + Math.sin(a) * (e.r + 14),
-          vx: Math.cos(a) * (enr ? 190 : 160), vy: Math.sin(a) * (enr ? 190 : 160),
-          r: 22, pull: 240, force: enr ? 620 : 520, dmg: 15 * dmg,
-          life: 4.8, max: 4.8, t: 0, rot: 0, color: bd.color
+          vx: Math.cos(a) * (enr ? 230 : 195), vy: Math.sin(a) * (enr ? 230 : 195),
+          r: 22, pull: 240, force: enr ? 660 : 540, dmg: 15 * dmg,
+          life: 4.6, max: 4.6, t: 0, rot: 0, color: bd.color
         });
       }
       SFX.eshoot(); floatText(e.x, e.y - e.r - 16, 'SINGULARIDADE!', bd.color2, 18, 0.9);
@@ -1620,12 +1620,12 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
     e.angle = e.chargeState === 'dash' ? Math.atan2(e.chargeDy, e.chargeDx) : aim;
     e.chargeT -= dt;
     if (e.chargeState === 'idle') {
-      sp *= enr ? 1.15 : 1;
+      sp *= enr ? 1.25 : 1.1;
       e.x += nx * sp * dt; e.y += ny * sp * dt;
-      e.ringT -= dt; e.ringN += dt * 0.35;
-      if (e.ringT <= 0) { e.ringT = enr ? 3.2 : 4.4; bossRing(e, enr ? 18 : 14, 145 + w * 2.5, 13 * dmg, 7, bd.color, 6.5); }
+      e.ringT -= dt; e.ringN += dt * 0.5;
+      if (e.ringT <= 0) { e.ringT = enr ? 1.7 : 2.6; bossRing(e, enr ? 20 : 15, 180 + w * 3, 13 * dmg, 7, bd.color, 6.5); }
       if (e.chargeT <= 0) {
-        e.chargeState = 'tele'; e.chargeT = enr ? 0.56 : 0.7; e.chargeFull = e.chargeT; e.chargeN = enr ? 2 : 1;
+        e.chargeState = 'tele'; e.chargeT = enr ? 0.4 : 0.52; e.chargeFull = e.chargeT; e.chargeN = enr ? 3 : 2;
         e.chargeDx = nx; e.chargeDy = ny;
         floatText(e.x, e.y - e.r - 14, 'INVESTIDA!', bd.color2, 20, 0.9); SFX.boss();
       }
@@ -1633,11 +1633,11 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
       e.chargeDx = nx; e.chargeDy = ny; // continua mirando no jogador até o último instante
       if (e.chargeT <= 0) {
         e.angle = Math.atan2(e.chargeDy, e.chargeDx);
-        e.chargeState = 'dash'; e.chargeT = enr ? 0.54 : 0.5;
+        e.chargeState = 'dash'; e.chargeT = enr ? 0.46 : 0.44;
         shockwave(e.x, e.y, e.r + 80, bd.color, 0.35, 5); addShake(8);
       }
     } else if (e.chargeState === 'dash') {
-      const cs = 900 * (enr ? 1.16 : 1);
+      const cs = 1020 * (enr ? 1.16 : 1);
       e.x += e.chargeDx * cs * dt; e.y += e.chargeDy * cs * dt;
       if (Math.random() < dt * 70) particle(e.x + rand(-e.r, e.r), e.y + rand(-e.r, e.r), rand(-40, 40), rand(-40, 40), 0.35, 5, bd.color, 0.9);
       if (e.x < e.r + 10 || e.x > W - e.r - 10) { e.chargeDx *= -1; e.x = clamp(e.x, e.r + 10, W - e.r - 10); addShake(11); G.flash = 0.2; shockwave(e.x, e.y, e.r + 60, bd.color2, 0.3, 4); }
@@ -1645,48 +1645,48 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
       if (hyp(p.x - e.x, p.y - e.y) < e.r + p.r * 0.95) hurtPlayer(e.dmg * 1.15);
       if (e.chargeT <= 0) {
         e.chargeN--;
-        if (e.chargeN > 0) { e.chargeState = 'tele'; e.chargeT = 0.38; e.chargeFull = e.chargeT; e.chargeDx = nx; e.chargeDy = ny; }
+        if (e.chargeN > 0) { e.chargeState = 'tele'; e.chargeT = 0.28; e.chargeFull = e.chargeT; e.chargeDx = nx; e.chargeDy = ny; }
         else {
-          e.chargeState = 'stun'; e.chargeT = enr ? 0.3 : 0.46;
+          e.chargeState = 'stun'; e.chargeT = enr ? 0.24 : 0.38;
           shockwave(e.x, e.y, e.r + 100, bd.color, 0.45, 5); addShake(9);
-          bossRing(e, enr ? 16 : 12, 165 + w * 2, 11 * dmg, 5.5, bd.color2, 6);
+          bossRing(e, enr ? 18 : 13, 190 + w * 2.5, 11 * dmg, 5.5, bd.color2, 6);
           floatText(e.x, e.y - e.r - 14, 'EXPOSTO!', '#ffffff', 17, 0.8);
         }
       }
     } else if (e.chargeState === 'stun') {
-      if (e.chargeT <= 0) { e.chargeState = 'idle'; e.chargeT = enr ? 3.6 : 5.2; }
+      if (e.chargeT <= 0) { e.chargeState = 'idle'; e.chargeT = enr ? 1.8 : 2.7; }
     }
     e.x = clamp(e.x, e.r, W - e.r); e.y = clamp(e.y, e.r, H - e.r);
 
   } else if (bd.id === 'fenix') {
     // --- 3) Fênix Solar: lacaios, chuva de meteoros, leque de fogo e penas teleguiadas ---
     e.angle = aim;
-    sp *= enr ? 1.32 : 1;
+    sp *= enr ? 1.38 : 1.08;
     if (d > 220) { e.x += nx * sp * dt; e.y += ny * sp * dt; }
     else if (d < 150) { e.x -= nx * sp * 0.8 * dt; e.y -= ny * sp * 0.8 * dt; }
-    else { e.x += -ny * sp * 0.5 * e.orbit * dt; e.y += nx * sp * 0.5 * e.orbit * dt; }
+    else { e.x += -ny * sp * 0.74 * e.orbit * dt; e.y += nx * sp * 0.74 * e.orbit * dt; }
     e.x = clamp(e.x, e.r + 12, W - e.r - 12); e.y = clamp(e.y, e.r + 12, H - e.r - 12);
     // leque de penas de fogo
     e.shotT -= dt;
     if (e.shotT <= 0) {
-      e.shotT = enr ? 1.25 : 1.75;
-      const k = enr ? 7 : 5, spd = Math.min(430, 245 + w * 4);
+      e.shotT = enr ? 0.62 : 0.95;
+      const k = enr ? 9 : 6, spd = Math.min(480, 285 + w * 4.5);
       for (let i = 0; i < k; i++) {
-        const a = aim + (i - (k - 1) / 2) * 0.16;
-        eShoot(e.x + Math.cos(a) * e.r * 0.9, e.y + Math.sin(a) * e.r * 0.9, a, spd, 14 * dmg, 6.5, '#ff9a3d', 5);
+        const a = aim + (i - (k - 1) / 2) * 0.13;
+        eShoot(e.x + Math.cos(a) * e.r * 0.9, e.y + Math.sin(a) * e.r * 0.9, a, spd, 13 * dmg, 6.5, '#ff9a3d', 5);
       }
       SFX.eshoot();
     }
     // penas teleguiadas: lentas, dá para desviar com um dash
     e.featherT -= dt;
     if (e.featherT <= 0) {
-      e.featherT = enr ? 3.3 : 4.6;
-      const n = enr ? 3 : 2;
+      e.featherT = enr ? 1.7 : 2.6;
+      const n = enr ? 4 : 3;
       for (let i = 0; i < n; i++) {
-        const a = aim + (i - (n - 1) / 2) * 0.5;
-        eShoot(e.x + Math.cos(a) * e.r, e.y + Math.sin(a) * e.r, a, 170 + w * 2, 13 * dmg, 6, '#ffd166', 3.4);
+        const a = aim + (i - (n - 1) / 2) * 0.46;
+        eShoot(e.x + Math.cos(a) * e.r, e.y + Math.sin(a) * e.r, a, 200 + w * 2, 13 * dmg, 6, '#ffd166', 3.4);
         const b = G.eBullets[G.eBullets.length - 1];
-        if (b) b.home = 1.15;
+        if (b) b.home = 1.3;
       }
       floatText(e.x, e.y - e.r - 16, 'PENAS TELEGUIADAS!', bd.color2, 17, 0.9);
       SFX.eshoot();
@@ -1694,7 +1694,7 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
     // chamado de lacaios
     e.summonT -= dt;
     if (e.summonT <= 0) {
-      e.summonT = enr ? 4.8 : 6.8;
+      e.summonT = enr ? 3.2 : 4.8;
       const kinds = enr ? ['darter', 'grunt', 'weaver', 'bomber', 'splitter'] : ['darter', 'grunt', 'weaver'];
       const n = G.enemies.length > 44 ? 0 : (enr ? 3 : 2);
       for (let i = 0; i < n; i++) {
@@ -1707,11 +1707,11 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
     // chuva de meteoros telegrafados na posição do jogador
     e.meteorT -= dt;
     if (e.meteorT <= 0) {
-      e.meteorT = enr ? 1.85 : 2.9;
-      const cnt = enr ? 4 : 2;
-      for (let i = 0; i < cnt && G.hazards.length < 18; i++) {
+      e.meteorT = enr ? 0.95 : 1.65;
+      const cnt = enr ? 5 : 3;
+      for (let i = 0; i < cnt && G.hazards.length < 22; i++) {
         const a = rand(0, TAU), rr = i === 0 ? 0 : rand(45, 130);
-        G.hazards.push({ x: clamp(p.x + Math.cos(a) * rr, 30, W - 30), y: clamp(p.y + Math.sin(a) * rr, 30, H - 30), r: 60, t: 0, max: enr ? 0.82 : 0.95, dmg: 20 * dmg, color: bd.color });
+        G.hazards.push({ x: clamp(p.x + Math.cos(a) * rr, 30, W - 30), y: clamp(p.y + Math.sin(a) * rr, 30, H - 30), r: 58, t: 0, max: enr ? 0.68 : 0.82, dmg: 20 * dmg, color: bd.color });
       }
     }
 
@@ -1720,10 +1720,10 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
     e.angle = aim;
     e.biteT -= dt;
     if (e.biteState === 'idle') {
-      if (enr) sp *= 1.38;
+      sp *= enr ? 1.42 : 1.08;
       e.x += nx * sp * dt; e.y += ny * sp * dt;
       if (e.biteT <= 0) {
-        e.biteState = 'tele'; e.biteT = enr ? 0.4 : 0.52;
+        e.biteState = 'tele'; e.biteT = enr ? 0.3 : 0.4;
         e.biteDx = nx; e.biteDy = ny;
         floatText(e.x, e.y - e.r - 16, 'MORDIDA!', '#ffb14d', 20, 0.85); SFX.boss();
       }
@@ -1731,61 +1731,61 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
       e.biteDx = nx; e.biteDy = ny;
       e.angle = Math.atan2(e.biteDy, e.biteDx);
       if (e.biteT <= 0) {
-        e.biteState = 'dash'; e.biteT = 0.34; e.angle = Math.atan2(e.biteDy, e.biteDx);
+        e.biteState = 'dash'; e.biteT = 0.42; e.angle = Math.atan2(e.biteDy, e.biteDx);
         shockwave(e.x, e.y, e.r + 60, bd.color, 0.3, 4); addShake(6);
       }
     } else if (e.biteState === 'dash') {
-      const bs = 760 * (enr ? 1.08 : 1);
+      const bs = 860 * (enr ? 1.12 : 1);
       e.x += e.biteDx * bs * dt; e.y += e.biteDy * bs * dt;
       if (Math.random() < dt * 80) particle(e.x + rand(-e.r, e.r) * 0.6, e.y + rand(-e.r, e.r) * 0.6, rand(-40, 40), rand(-40, 40), 0.3, 5, bd.color, 0.9);
       if (hyp(p.x - e.x, p.y - e.y) < e.r + p.r * 0.95) hurtPlayer(e.dmg * 1.05);
       if (e.biteT <= 0 || e.x < e.r || e.x > W - e.r || e.y < e.r || e.y > H - e.r) {
         e.x = clamp(e.x, e.r, W - e.r); e.y = clamp(e.y, e.r, H - e.r);
-        e.biteState = 'rest'; e.biteT = 0.22;
+        e.biteState = 'rest'; e.biteT = 0.16;
       }
     } else if (e.biteT <= 0) {
-      e.biteState = 'idle'; e.biteT = enr ? 2.2 : 3.1;
+      e.biteState = 'idle'; e.biteT = enr ? 1.25 : 1.9;
     }
     e.x = clamp(e.x, e.r, W - e.r); e.y = clamp(e.y, e.r, H - e.r);
     // espiral de projéteis
     if (e.spiralT <= 0) {
       e.spiralCd -= dt;
       if (e.spiralCd <= 0 && e.biteState !== 'dash') {
-        e.spiralT = enr ? 1.7 : 1.35; e.spiralCd = enr ? 5.6 : 7.2; e.spiralA = e.ringN;
+        e.spiralT = enr ? 1.9 : 1.5; e.spiralCd = enr ? 3.0 : 4.2; e.spiralA = e.ringN;
         floatText(e.x, e.y - e.r - 16, 'ESPIRAL!', '#ffb14d', 18, 0.8);
       }
     }
     if (e.spiralT > 0) {
-      e.spiralT -= dt; e.spiralA += dt * 2.5 * e.orbit;
+      e.spiralT -= dt; e.spiralA += dt * 3.1 * e.orbit;
       e.spiralGap -= dt;
       if (e.spiralGap <= 0) {
-        e.spiralGap = enr ? 0.075 : 0.09;
-        const spd = 205 + w * 2.5;
-        for (let k = 0; k < 2; k++) {
-          const a = e.spiralA + k * Math.PI;
-          eShoot(e.x + Math.cos(a) * e.r * 0.7, e.y + Math.sin(a) * e.r * 0.7, a, spd, 10 * dmg, 5.2, '#ff5c9a', 5.5);
+        e.spiralGap = enr ? 0.08 : 0.085;
+        const spd = 240 + w * 2.5, arms = enr ? 3 : 2;
+        for (let k = 0; k < arms; k++) {
+          const a = e.spiralA + k * TAU / arms;
+          eShoot(e.x + Math.cos(a) * e.r * 0.7, e.y + Math.sin(a) * e.r * 0.7, a, spd, 10 * dmg, 5.2, '#ff5c9a', 3.4);
         }
       }
     }
     // anel + rajada mirada
-    e.ringT -= dt; e.shotT -= dt; e.ringN += dt * 0.55;
+    e.ringT -= dt; e.shotT -= dt; e.ringN += dt * 0.7;
     if (e.ringT <= 0) {
-      e.ringT = enr ? 2.2 : 3.2;
-      bossRing(e, Math.min(24, 12 + Math.floor(w / BOSS_EVERY) * 2), Math.min(330, 180 + w * 4), 12 * dmg, 6, '#ff3d81', 6);
+      e.ringT = enr ? 1.8 : 2.2;
+      bossRing(e, Math.min(24, 13 + Math.floor(w / BOSS_EVERY) * 2), Math.min(370, 210 + w * 4), 12 * dmg, 6, '#ff3d81', 4.5);
     }
     if (e.shotT <= 0 && e.biteState !== 'dash') {
-      e.shotT = enr ? 1.05 : 1.7;
-      const k = enr ? 2 : 1;
+      e.shotT = enr ? 0.75 : 1.0;
+      const k = enr ? 3 : 2;
       for (let s = 0; s < k; s++) {
-        const base = aim + (s - (k - 1) / 2) * 0.34;
-        for (let j = -1; j <= 1; j++) eShoot(e.x + nx * e.r * 0.8, e.y + ny * e.r * 0.8, base + j * 0.2, 320 + w * 2, 15 * dmg, 6.5, '#ffb14d', 5);
+        const base = aim + (s - (k - 1) / 2) * 0.3;
+        for (let j = -1; j <= 1; j++) eShoot(e.x + nx * e.r * 0.8, e.y + ny * e.r * 0.8, base + j * 0.18, 360 + w * 2, 15 * dmg, 6.5, '#ffb14d', 5);
       }
       SFX.eshoot();
     }
     // filhotes
     e.summonT -= dt;
     if (e.summonT <= 0) {
-      e.summonT = enr ? 6.4 : 8.6;
+      e.summonT = enr ? 4.2 : 6.0;
       const n = G.enemies.length > 44 ? 0 : (enr ? 3 : 2);
       const kinds = enr ? ['darter', 'darter', 'bomber'] : ['darter', 'darter'];
       for (let i = 0; i < n; i++) {
