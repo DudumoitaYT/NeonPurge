@@ -150,6 +150,37 @@
     .shop-foot-row .hint{font-size:12px; min-width:0;}
   }
 
+  /* ---------- Modo Dev ---------- */
+  #btn-dev-live{position:fixed; top:14px; left:14px; z-index:45; padding:9px 13px; border-radius:10px; cursor:pointer;
+    font-family:'Orbitron',sans-serif; font-weight:800; font-size:11px; letter-spacing:.16em; color:#1c1400;
+    background:linear-gradient(180deg,#ffe98a,#ffcf33); border:1px solid rgba(255,255,255,.55); box-shadow:0 0 18px rgba(255,225,77,.5);}
+  #btn-dev-live:hover{box-shadow:0 0 28px rgba(255,225,77,.8);}
+  #dev-backdrop{z-index:40;}
+  #dev-backdrop.live{background:rgba(3,5,14,.12); backdrop-filter:none; -webkit-backdrop-filter:none; align-items:flex-start; justify-content:flex-start; padding:58px 0 12px 12px; pointer-events:none;}
+  #dev-backdrop.live .dev-panel{pointer-events:auto; width:min(430px, calc(100vw - 24px)); max-height:calc(100vh - 74px);}
+  .dev-panel{width:min(760px,100%); max-height:92vh; overflow-y:auto; text-align:left; padding:22px 24px 18px; scrollbar-width:thin; scrollbar-color:rgba(255,225,77,.35) transparent;}
+  .dev-head{display:flex; align-items:flex-start; justify-content:space-between; gap:14px;}
+  .dev-head .heading{font-size:clamp(18px,2.6vw,24px);}
+  .dev-body{display:flex; flex-direction:column; gap:12px; margin-top:14px;}
+  .dev-sec{display:flex; flex-direction:column; gap:7px;}
+  .dev-label{font-family:'Orbitron',sans-serif; font-size:10px; font-weight:800; letter-spacing:.2em; text-transform:uppercase; color:#8fa5bf;}
+  .dev-chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .dev-chip{--c:#3df5ff; cursor:pointer; font-family:'Rajdhani',sans-serif; font-weight:700; font-size:13px; color:#cfe4f7;
+    background:rgba(255,255,255,.04); border:1px solid rgba(160,200,255,.2); border-radius:9px; padding:7px 11px; transition:all .12s ease;}
+  .dev-chip:hover{color:#fff; border-color:var(--c);}
+  .dev-chip.active{color:#04121a; background:linear-gradient(180deg, color-mix(in srgb, var(--c) 75%, #fff), var(--c)); border-color:var(--c); box-shadow:0 0 14px color-mix(in srgb, var(--c) 45%, transparent);}
+  #dev-sliders{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 18px;}
+  .dev-slider{display:grid; grid-template-columns:1fr auto; align-items:center; gap:2px 10px; font-size:13px; font-weight:600; color:#b9cbe0;}
+  .dev-slider input{grid-column:1 / -1; width:100%; accent-color:#3df5ff; cursor:pointer; margin:0;}
+  .dev-sl-val{font-family:'Orbitron',monospace; font-size:11px; color:#ffe14d;}
+  .dev-toggles{display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:8px; font-size:13px; font-weight:600; color:#b9cbe0;}
+  .dev-toggles label{display:flex; align-items:center; gap:7px; cursor:pointer;}
+  .dev-toggles input{accent-color:#3df5ff; cursor:pointer;}
+  .dev-actions-row{display:flex; justify-content:flex-end; margin-top:10px;}
+  .dev-mini{padding:8px 14px !important; font-size:11px !important;}
+  .dev-actions{justify-content:flex-start; margin-top:14px;}
+  @media (max-width:680px){ #dev-sliders{grid-template-columns:1fr;} .dev-panel{padding:18px 14px 14px;} #dev-backdrop.live{padding-left:8px; padding-top:54px;} }
+
   /* ---------- Touch UI ---------- */
   #touch-ui{position:fixed; inset:0; z-index:5; pointer-events:none;}
   #btn-dash{position:absolute; right:22px; bottom:30px; width:86px; height:86px; border-radius:50%; pointer-events:auto;
@@ -204,6 +235,7 @@
     <div class="row">
       <button id="btn-play" class="btn primary">Jogar</button>
       <button id="btn-shop" class="btn ghost shop-btn">Loja</button>
+      <button id="btn-dev" class="btn ghost shop-btn" title="Ferramentas de teste (F2)">Modo Dev</button>
     </div>
     <div class="best">RECORDE<b id="best-start">0</b><span class="best-sep">·</span>CRÉDITOS<b id="credits-start" class="cr">0</b></div>
   </div>
@@ -277,6 +309,26 @@
   </div>
 </div>
 
+<!-- MODO DEV -->
+<div id="dev-backdrop" class="overlay hidden">
+  <div class="panel dev-panel">
+    <div class="dev-head">
+      <div>
+        <div class="kicker">Bancada de testes</div>
+        <h2 class="heading">MODO DEV</h2>
+      </div>
+      <button id="btn-dev-close" class="btn ghost dev-mini" type="button">Fechar</button>
+    </div>
+    <div id="dev-body" class="dev-body"></div>
+    <div class="row dev-actions">
+      <button id="btn-dev-start" class="btn primary dev-mini" type="button">Iniciar partida dev</button>
+      <button id="btn-dev-boss" class="btn pink dev-mini" type="button">Lutar contra o chefe</button>
+      <button id="btn-dev-summon" class="btn ghost dev-mini hidden" type="button">Invocar chefe no jogo atual</button>
+    </div>
+  </div>
+</div>
+<button id="btn-dev-live" class="hidden" type="button" title="Abrir/fechar painel dev (F2)">DEV</button>
+
 <script>
 (() => {
 'use strict';
@@ -312,7 +364,9 @@ const el = {
   pauseBtn: $('btn-pause'), btnPlay: $('btn-play'), btnAgain: $('btn-again'), btnResume: $('btn-resume'), btnQuit: $('btn-quit'),
   shop: $('screen-shop'), shopGrid: $('shop-grid'), shopCredits: $('shop-credits'), shopToast: $('shop-toast'), shopTabs: $('shop-tabs'),
   creditsStart: $('credits-start'), creditsOver: $('credits-over'), stCredits: $('st-credits'),
-  btnShop: $('btn-shop'), btnShopOver: $('btn-shop-over'), btnShopClose: $('btn-shop-close')
+  btnShop: $('btn-shop'), btnShopOver: $('btn-shop-over'), btnShopClose: $('btn-shop-close'),
+  btnDev: $('btn-dev'), devBackdrop: $('dev-backdrop'), devBody: $('dev-body'), devLive: $('btn-dev-live'),
+  btnDevClose: $('btn-dev-close'), btnDevStart: $('btn-dev-start'), btnDevBoss: $('btn-dev-boss'), btnDevSummon: $('btn-dev-summon')
 };
 const show = node => node.classList.remove('hidden');
 const hide = node => node.classList.add('hidden');
@@ -592,6 +646,26 @@ const UPGRADES = [
 ];
 
 // ============================================================
+//  MODO DEV / TESTE (mapas, armas, chefes e sliders de ajuste)
+// ============================================================
+const DEV = {
+  run: false, map: null, skin: null, boss: 0, wave: 4,
+  bossHpMul: 1, bossDmgMul: 1, bossSpeedMul: 1,
+  dmgMul: 1, fireMul: 1, speedMul: 1, spawnMul: 1,
+  invuln: false, bossOnly: false, startBoss: null
+};
+const DEV_SLIDERS = [
+  { key: 'bossHpMul', label: 'Vida máx. do chefe', min: 0.1, max: 5, step: 0.05, fmt: v => v.toFixed(2) + 'x' },
+  { key: 'bossDmgMul', label: 'Dano do chefe', min: 0, max: 3, step: 0.05, fmt: v => v.toFixed(2) + 'x' },
+  { key: 'bossSpeedMul', label: 'Velocidade do chefe', min: 0.4, max: 2.5, step: 0.05, fmt: v => v.toFixed(2) + 'x' },
+  { key: 'dmgMul', label: 'Dano do jogador', min: 0.25, max: 5, step: 0.05, fmt: v => v.toFixed(2) + 'x' },
+  { key: 'fireMul', label: 'Cadência do jogador', min: 0.25, max: 4, step: 0.05, fmt: v => v.toFixed(2) + 'x' },
+  { key: 'speedMul', label: 'Velocidade do jogador', min: 0.4, max: 2.5, step: 0.05, fmt: v => v.toFixed(2) + 'x' },
+  { key: 'spawnMul', label: 'Taxa de spawn', min: 0.25, max: 4, step: 0.05, fmt: v => v.toFixed(2) + 'x' },
+  { key: 'wave', label: 'Onda inicial / escala', min: 1, max: 40, step: 1, fmt: v => String(v) }
+];
+
+// ============================================================
 //  NOVA PARTIDA
 // ============================================================
 function newGame() {
@@ -605,11 +679,17 @@ function newGame() {
       dmg: 12, fireRate: 4.2, cd: 0, bulletSpeed: 640, bulletR: 4, bulletLife: 1.15,
       multishot: 1, pierce: 0, crit: 0, critMult: 2, magnet: 95, regen: 0, nova: 0,
       dashCd: 0, dashCdMax: 2.4, dashT: 0, dashDx: 1, dashDy: 0, iframe: 0,
-      angle: 0, hurtFlash: 0, regenAcc: 0, upgrades: {}, skin: activeSkinId
+      angle: 0, hurtFlash: 0, regenAcc: 0, upgrades: {},
+      skin: DEV.run ? (DEV.skin || activeSkinId) : activeSkinId
     },
     bullets: [], eBullets: [], enemies: [], orbs: [], particles: [], waves: [], floats: [], hazards: [], arcs: [],
     banner: null, shake: 0, shakeX: 0, shakeY: 0, flash: 0, dyingT: 0, trailT: 0, gridPulse: 0
   };
+  if (DEV.run) {
+    const p = G.player;
+    p.dmg *= DEV.dmgMul; p.fireRate *= DEV.fireMul; p.speed *= DEV.speedMul;
+    G.wave = Math.max(1, Math.round(DEV.wave));
+  }
 }
 
 // ============================================================
@@ -677,12 +757,17 @@ function spawnEnemy(type, x, y, bossIdx) {
   // bossIdx permite forçar um chefe específico (testes); em jogo ele vem da onda atual
   const bi = isBoss ? (bossIdx == null ? bossForWave(G.wave) : ((Math.floor(bossIdx) % BOSSES.length) + BOSSES.length) % BOSSES.length) : -1;
   const bd = isBoss ? BOSSES[bi] : null;
-  let hp;
-  if (isBoss) hp = BOSS_HP * bd.hpMul * (1 + 0.65 * (G.wave / BOSS_EVERY - 1));
-  else hp = def.hp * hpScale(G.wave);
+  let baseHp;
+  if (isBoss) baseHp = BOSS_HP * bd.hpMul * (1 + 0.65 * (G.wave / BOSS_EVERY - 1));
+  else baseHp = def.hp * hpScale(G.wave);
+  const devBoss = isBoss && DEV.run;
+  const hp = baseHp * (devBoss ? DEV.bossHpMul : 1);
+  const baseDmg = def.dmg * dmgScale(G.wave);
+  const baseSpeed = (isBoss ? bd.speed : def.speed) * speedScale(G.wave);
   const e = {
     type, x, y, r: isBoss ? (bd.id === 'colosso' ? 52 : bd.id === 'sentinela' ? 44 : 46) : def.r, hp, maxHp: hp,
-    speed: (isBoss ? bd.speed : def.speed) * speedScale(G.wave), dmg: def.dmg * dmgScale(G.wave),
+    speed: baseSpeed * (devBoss ? DEV.bossSpeedMul : 1), dmg: baseDmg * (devBoss ? DEV.bossDmgMul : 1),
+    devBaseHp: baseHp, devBaseDmg: baseDmg, devBaseSpeed: baseSpeed,
     xp: def.xp, score: def.score, color: isBoss ? bd.color : def.color, sides: def.sides,
     vx: 0, vy: 0, flash: 0, t: rand(0, 10), shootCd: rand(1.4, 2.6), hitCd: 0, angle: Math.atan2(H / 2 - y, W / 2 - x),
     spawnT: 0.55, wobble: (type === 'darter' || type === 'healer') ? (Math.random() < 0.5 ? 1 : -1) : 0,
@@ -803,6 +888,7 @@ function updateSpawner(dt) {
   // Durante a cinemática ou a luta de chefe a arena é só do chefe:
   // nada de spawner comum e o relógio da onda fica congelado.
   if (G.cine || G.bossAlive) return;
+  if (DEV.run && DEV.bossOnly) return;
   G.waveTimer += dt;
   if (G.waveTimer >= WAVE_TIME) {
     G.waveTimer -= WAVE_TIME; G.wave++; startWave();
@@ -812,7 +898,7 @@ function updateSpawner(dt) {
   if (G.spawnTimer > 0) return;
   const w = G.wave;
   if (G.enemies.length >= 72) { G.spawnTimer = 0.35; return; }
-  let interval = Math.max(0.3, 1.25 - w * 0.055);
+  let interval = Math.max(0.3, 1.25 - w * 0.055) / (DEV.run ? DEV.spawnMul : 1);
   G.spawnTimer = interval * rand(0.75, 1.25);
   const pool = [['grunt', 10]];
   if (w >= 2) pool.push(['darter', 6 + Math.min(6, w)]);
@@ -1002,17 +1088,214 @@ function chooseUpgrade(i) {
 // ============================================================
 let lastT = performance.now();
 
-function startGame() {
+// ============================================================
+//  PAINEL DEV: MAPAS, ARMAS, CHEFES E SLIDERS
+// ============================================================
+function buildDevPanel() {
+  const body = el.devBody;
+  if (!body) return;
+  body.innerHTML =
+    '<div class="dev-sec"><div class="dev-label">Mapa</div><div class="dev-chips" id="dev-maps"></div></div>' +
+    '<div class="dev-sec"><div class="dev-label">Arma / Nave</div><div class="dev-chips" id="dev-skins"></div></div>' +
+    '<div class="dev-sec"><div class="dev-label">Chefe</div><div class="dev-chips" id="dev-bosses"></div></div>' +
+    '<div class="dev-sec"><div class="dev-label">Ajustes</div><div id="dev-sliders"></div>' +
+      '<div class="dev-toggles">' +
+        '<label><input type="checkbox" id="dev-invuln"> Jogador invulnerável</label>' +
+        '<label><input type="checkbox" id="dev-bossonly"> Sem spawner comum (arena livre)</label>' +
+      '</div></div>' +
+    '<div class="dev-actions-row"><button id="dev-reset" class="btn ghost dev-mini" type="button">Restaurar padrões</button></div>';
+  const mkChips = (hostId, items, key, labelFn) => {
+    const host = body.querySelector('#' + hostId);
+    items.forEach((it, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dev-chip';
+      b.dataset.devKey = key;
+      b.dataset.devVal = key === 'boss' ? String(i) : it.id;
+      b.textContent = labelFn(it, i);
+      const col = it.accent || it.color;
+      if (col) b.style.setProperty('--c', col);
+      b.addEventListener('click', () => { SFX.unlock(); setDevChoice(key, key === 'boss' ? i : it.id); });
+      host.appendChild(b);
+    });
+  };
+  mkChips('dev-maps', MAPS, 'map', it => it.name);
+  mkChips('dev-skins', SKINS, 'skin', it => it.name + ' · ' + weaponById(it.id).name);
+  mkChips('dev-bosses', BOSSES, 'boss', (it, i) => (i + 1) + ' · ' + it.name);
+  const sh = body.querySelector('#dev-sliders');
+  DEV_SLIDERS.forEach(s => {
+    const row = document.createElement('label');
+    row.className = 'dev-slider';
+    row.innerHTML = '<span class="dev-sl-name">' + s.label + '</span>' +
+      '<b class="dev-sl-val" data-dev-val="' + s.key + '"></b>' +
+      '<input type="range" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" data-dev-slider="' + s.key + '">';
+    const inp = row.querySelector('input');
+    inp.addEventListener('input', () => { SFX.unlock(); setDevSlider(s.key, parseFloat(inp.value)); });
+    sh.appendChild(row);
+  });
+  body.querySelector('#dev-invuln').addEventListener('change', e => { DEV.invuln = e.target.checked; });
+  body.querySelector('#dev-bossonly').addEventListener('change', e => { DEV.bossOnly = e.target.checked; });
+  body.querySelector('#dev-reset').addEventListener('click', resetDev);
+  syncDevPanel();
+}
+
+function syncDevPanel() {
+  const body = el.devBody;
+  if (!body) return;
+  body.querySelectorAll('.dev-chip').forEach(b => {
+    const key = b.dataset.devKey;
+    const cur = key === 'boss' ? String(DEV.boss) : (key === 'map' ? DEV.map : DEV.skin);
+    b.classList.toggle('active', b.dataset.devVal === cur);
+  });
+  DEV_SLIDERS.forEach(s => {
+    const inp = body.querySelector('[data-dev-slider="' + s.key + '"]');
+    const out = body.querySelector('[data-dev-val="' + s.key + '"]');
+    if (inp) inp.value = DEV[s.key];
+    if (out) out.textContent = s.fmt(Number(DEV[s.key]));
+  });
+  const inv = body.querySelector('#dev-invuln'), bo = body.querySelector('#dev-bossonly');
+  if (inv) inv.checked = !!DEV.invuln;
+  if (bo) bo.checked = !!DEV.bossOnly;
+  if (el.btnDevSummon) el.btnDevSummon.classList.toggle('hidden', !DEV.run);
+}
+
+function setDevChoice(key, val) {
+  if (key === 'boss') DEV.boss = clamp(Math.floor(val), 0, BOSSES.length - 1);
+  else if (key === 'map') DEV.map = mapById(val).id;
+  else if (key === 'skin') {
+    DEV.skin = skinById(val).id;
+    if (DEV.run && G && G.player) G.player.skin = DEV.skin;
+  }
+  SFX.ui();
+  syncDevPanel();
+}
+
+function setDevSlider(key, val) {
+  const s = DEV_SLIDERS.find(x => x.key === key);
+  if (!s) return;
+  val = clamp(Number(val) || 0, s.min, s.max);
+  const old = Number(DEV[key]) || 0;
+  DEV[key] = val;
+  if (DEV.run && G) {
+    if (key === 'bossHpMul' && G.enemies) {
+      for (const e of G.enemies) {
+        if (e.type !== 'boss' || e.dead) continue;
+        const base = e.devBaseHp || e.maxHp;
+        const frac = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1;
+        const fracShown = e.hpShown != null && e.maxHp > 0 ? clamp(e.hpShown / e.maxHp, 0, 1) : frac;
+        e.maxHp = base * val;
+        e.hp = e.maxHp * frac;
+        e.hpShown = e.maxHp * fracShown;
+      }
+    } else if (key === 'bossDmgMul' && G.enemies) {
+      for (const e of G.enemies) if (e.type === 'boss' && !e.dead) e.dmg = (e.devBaseDmg || e.dmg) * val;
+    } else if (key === 'bossSpeedMul' && G.enemies) {
+      for (const e of G.enemies) if (e.type === 'boss' && !e.dead) e.speed = (e.devBaseSpeed || e.speed) * val;
+    } else if (G.player && old > 0) {
+      const ratio = val / old;
+      if (key === 'dmgMul') G.player.dmg *= ratio;
+      else if (key === 'fireMul') G.player.fireRate *= ratio;
+      else if (key === 'speedMul') G.player.speed *= ratio;
+    }
+  }
+  syncDevPanel();
+}
+
+function resetDev() {
+  DEV.invuln = false; DEV.bossOnly = false; DEV.boss = 0;
+  for (const s of DEV_SLIDERS) setDevSlider(s.key, s.key === 'wave' ? 4 : 1);
+  syncDevPanel();
+}
+
+function openDevSetup() {
+  if (state !== 'menu') return;
+  SFX.unlock(); SFX.ui();
+  if (DEV.map == null) DEV.map = activeMapId;
+  if (DEV.skin == null) DEV.skin = activeSkinId;
+  state = 'dev';
+  hide(el.start);
+  el.devBackdrop.classList.remove('live');
+  show(el.devBackdrop);
+  hide(el.devLive);
+  syncDevPanel();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+
+function closeDevSetup() {
+  if (state !== 'dev') return;
+  hide(el.devBackdrop);
+  state = 'menu';
+  show(el.start);
+  SFX.ui();
+}
+
+function toggleDevPanel() {
+  if (DEV.run && G) {
+    if (el.devBackdrop.classList.contains('hidden')) {
+      el.devBackdrop.classList.add('live');
+      show(el.devBackdrop);
+      syncDevPanel();
+    } else {
+      hide(el.devBackdrop);
+    }
+    return;
+  }
+  if (state === 'dev') closeDevSetup();
+  else if (state === 'menu') openDevSetup();
+}
+
+function devSpawnBoss(idx) {
+  if (!G) return;
+  const bi = clamp(Math.floor(idx), 0, BOSSES.length - 1);
+  DEV.boss = bi;
+  G.enemies.length = 0; G.eBullets.length = 0; G.hazards.length = 0; G.singuls.length = 0; G.arcs.length = 0;
+  G.cine = null; G.bossAlive = false;
+  const bd = BOSSES[bi], p = G.player;
+  const sp = bossSpawnPoint(p, bd.id === 'colosso' ? 52 : bd.id === 'fenix' ? 48 : 46);
+  const e = spawnEnemy('boss', sp.x, sp.y, bi);
+  e.spawnT = 0; e.introT = 0.75; e.hpShown = e.maxHp;
+  G.bossAlive = true;
+  G.flash = 0.5; addShake(14);
+  shockwave(e.x, e.y, 260, bd.color, 0.6, 6);
+  burst(e.x, e.y, 32, bd.color, 380, TAU, 0, 0.7, 3.8);
+  SFX.boss();
+  banner(bd.name.toUpperCase(), 'TESTE DE CHEFE', bd.color2, 1.6);
+  syncDevPanel();
+}
+
+function beginRun() {
   SFX.unlock(); SFX.ui();
   keys.clear(); mouse.down = false; joy.active = false; joy.id = -1;
   newGame();
   state = 'playing';
   stopShopLoop();
-  hide(el.start); hide(el.over); hide(el.pause); hide(el.levelup); hide(el.shop);
+  hide(el.start); hide(el.over); hide(el.pause); hide(el.levelup); hide(el.shop); hide(el.devBackdrop);
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if (IS_TOUCH) show(el.touchUI);
-  banner('ONDA 1', 'SOBREVIVA', '#3df5ff', 1.9);
   lastT = performance.now();
+}
+
+function startGame() {
+  DEV.run = false; DEV.startBoss = null;
+  hide(el.devLive);
+  beginRun();
+  banner('ONDA 1', 'SOBREVIVA', '#3df5ff', 1.9);
+}
+
+function startDevRun(bossIdx) {
+  if (DEV.map == null) DEV.map = activeMapId;
+  if (DEV.skin == null) DEV.skin = activeSkinId;
+  if (bossIdx != null) DEV.boss = clamp(Math.floor(bossIdx), 0, BOSSES.length - 1);
+  DEV.run = true;
+  DEV.startBoss = bossIdx == null ? null : DEV.boss;
+  beginRun();
+  show(el.devLive);
+  if (DEV.startBoss != null) {
+    DEV.bossOnly = true;
+    devSpawnBoss(DEV.startBoss);
+  } else {
+    banner('ONDA ' + G.wave, 'MODO DEV · TESTE', '#ffe14d', 1.9);
+  }
 }
 
 function fmtTime(s) {
@@ -1024,21 +1307,33 @@ function endGame() {
   state = 'over';
   hide(el.touchUI); hide(el.levelup); hide(el.pause);
   const finalScore = Math.floor(G.score);
-  const isBest = finalScore > bestScore;
-  if (isBest) {
-    bestScore = finalScore;
-    try { localStorage.setItem('neonpurge_best', String(bestScore)); } catch (e) {}
+  const kicker = el.over.querySelector('.kicker');
+  if (DEV.run) {
+    // Partida de teste não mexe em recorde nem créditos.
+    G.creditsEarned = 0;
+    el.stCredits.textContent = '0';
+    el.bestOver.textContent = bestScore.toLocaleString('pt-BR');
+    el.bestStart.textContent = bestScore.toLocaleString('pt-BR');
+    el.newBest.classList.add('hidden');
+    if (kicker) kicker.textContent = 'Modo dev — sem créditos';
+  } else {
+    const isBest = finalScore > bestScore;
+    if (isBest) {
+      bestScore = finalScore;
+      try { localStorage.setItem('neonpurge_best', String(bestScore)); } catch (e) {}
+    }
+    // Cada ponto conquistado na partida vira 1 crédito na carteira da loja.
+    const earned = Math.max(0, finalScore);
+    G.creditsEarned = earned;
+    credits = Math.max(0, Math.floor(credits)) + earned;
+    saveWallet();
+    refreshWallet();
+    el.stCredits.textContent = earned.toLocaleString('pt-BR');
+    el.bestOver.textContent = bestScore.toLocaleString('pt-BR');
+    el.bestStart.textContent = bestScore.toLocaleString('pt-BR');
+    el.newBest.classList.toggle('hidden', !isBest);
+    if (kicker) kicker.textContent = 'Sinal perdido';
   }
-  // Cada ponto conquistado na partida vira 1 crédito na carteira da loja.
-  const earned = Math.max(0, finalScore);
-  G.creditsEarned = earned;
-  credits = Math.max(0, Math.floor(credits)) + earned;
-  saveWallet();
-  refreshWallet();
-  el.stCredits.textContent = earned.toLocaleString('pt-BR');
-  el.bestOver.textContent = bestScore.toLocaleString('pt-BR');
-  el.bestStart.textContent = bestScore.toLocaleString('pt-BR');
-  el.newBest.classList.toggle('hidden', !isBest);
   el.stScore.textContent = finalScore.toLocaleString('pt-BR');
   el.stWave.textContent = G.wave;
   el.stKills.textContent = G.kills;
@@ -1336,6 +1631,7 @@ function chainLightning(b, first) {
 function hurtPlayer(dmg) {
   const p = G.player;
   if (p.iframe > 0 || p.dashT > 0 || state !== 'playing' || G.cine) return false;
+  if (DEV.run && DEV.invuln) return true;
   p.hp -= dmg; p.iframe = 0.8; p.hurtFlash = 1;
   addShake(dmg >= 20 ? 13 : 8); G.flash = 0.22;
   burst(p.x, p.y, 10, '#ff3d81', 260, TAU, 0, 0.45, 3);
@@ -1553,7 +1849,7 @@ function updateBoss(e, dt, dx, dy, d, nx, ny, sp, p) {
     burst(e.x, e.y, 26, bd.color2, 360, TAU, 0, 0.6, 3.6);
     SFX.boss(); addShake(14); G.flash = 0.3;
   }
-  const enr = e.enraged, w = G.wave, dmg = dmgScale(w);
+  const enr = e.enraged, w = G.wave, dmg = dmgScale(w) * (DEV.run ? DEV.bossDmgMul : 1);
 
   if (bd.id === 'sentinela') {
     // --- 1) Sentinela Prisma: feixes giratórios + lâminas orbitais + anéis + satélites ---
@@ -2401,8 +2697,10 @@ function paintMapAbyss(c, w, h, t) {
 }
 
 function drawBackground() {
-  const t = G && state !== 'menu' && state !== 'shop' ? G.time : performance.now() / 1000;
-  paintMap(ctx, W, H, t, activeMapId);
+  const inDev = state === 'dev' || (DEV.run && G);
+  const mapId = inDev && DEV.map ? DEV.map : activeMapId;
+  const t = G && state !== 'menu' && state !== 'shop' && state !== 'dev' ? G.time : performance.now() / 1000;
+  paintMap(ctx, W, H, t, mapId);
 }
 
 // XP: losangos verde-menta girando com anel de luz — nunca se confundem com os projéteis inimigos (vermelhos/laranja)
@@ -3516,13 +3814,19 @@ function resumeGame() {
 
 function quitToMenu() {
   state = 'menu'; G = null;
+  DEV.run = false; DEV.startBoss = null;
   stopShopLoop();
-  hide(el.pause); hide(el.touchUI); hide(el.over); hide(el.levelup); hide(el.shop);
+  hide(el.pause); hide(el.touchUI); hide(el.over); hide(el.levelup); hide(el.shop); hide(el.devBackdrop); hide(el.devLive);
   show(el.start);
   refreshWallet();
 }
 
 function onKeyDown(e) {
+  if (e.code === 'F2') { e.preventDefault(); toggleDevPanel(); return; }
+  if (state === 'dev') {
+    if (e.code === 'Escape') { e.preventDefault(); closeDevSetup(); }
+    return;
+  }
   if (state === 'shop') {
     if (e.code === 'Escape') { e.preventDefault(); closeShop(); }
     return;
@@ -3568,6 +3872,15 @@ el.btnQuit.addEventListener('click', quitToMenu);
 el.btnShop.addEventListener('click', () => openShop('menu'));
 el.btnShopOver.addEventListener('click', () => openShop('over'));
 el.btnShopClose.addEventListener('click', closeShop);
+el.btnDev.addEventListener('click', openDevSetup);
+el.btnDevClose.addEventListener('click', closeDevSetup);
+el.btnDevStart.addEventListener('click', () => { SFX.unlock(); startDevRun(null); });
+el.btnDevBoss.addEventListener('click', () => { SFX.unlock(); startDevRun(DEV.boss); });
+el.btnDevSummon.addEventListener('click', () => {
+  if (DEV.run && G && state !== 'menu' && state !== 'shop') { SFX.unlock(); devSpawnBoss(DEV.boss); }
+});
+el.devLive.addEventListener('click', toggleDevPanel);
+el.devBackdrop.addEventListener('pointerdown', e => { if (e.target === el.devBackdrop && state === 'dev') closeDevSetup(); });
 el.shopTabs.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
     if (state !== 'shop') return;
@@ -3605,6 +3918,7 @@ function loop(now) {
   }
 }
 
+buildDevPanel();
 refreshWallet();
 lastT = performance.now();
 requestAnimationFrame(loop);
@@ -3616,6 +3930,9 @@ window.__NP = {
   startGame, pauseGame, resumeGame, quitToMenu, tryDash, gainXp, hurtPlayer, chooseUpgrade, spawnEnemy, killEnemy, UPGRADES,
   WEAPONS, BOSSES, ENEMY_TYPES, bossForWave, weaponById, firePlayer, splashDamage, chainLightning,
   BOSS_EVERY, BOSS_CINE_TIME, BOSS_HP, finishBossCine,
+  // modo dev
+  DEV, DEV_SLIDERS, startDevRun, devSpawnBoss, setDevChoice, setDevSlider, resetDev,
+  openDevSetup, closeDevSetup, toggleDevPanel, syncDevPanel,
   step(dt) { update(dt); render(); },
   tick(dt) { update(dt); },
   hold(v) { held = !!v; },
