@@ -2128,6 +2128,7 @@ function updateEnemies(dt) {
     if (e.dead) continue;
     if (e.spawnT > 0) { e.spawnT -= dt; continue; }
     e.t += dt; e.hitCd -= dt;
+    if (e.introT > 0) e.introT = Math.max(0, e.introT - dt);
     if (e.flash > 0) e.flash = Math.max(0, e.flash - dt * 6);
     e.x += e.vx * dt; e.y += e.vy * dt;
     e.vx *= damp; e.vy *= damp;
