@@ -538,31 +538,57 @@ const ICONS = {
 };
 const iconSvg = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
 
+const fmtN = (v, d = 1) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+
 const UPGRADES = [
   { id: 'dmg', name: 'Dano +30%', icon: 'bolt', color: '#ff9a3d', max: 10, weight: 10,
-    desc: 'Seus projéteis ficam 30% mais fortes.', apply: p => { p.dmg *= 1.3; } },
+    desc: 'Seus projéteis ficam 30% mais fortes.',
+    descFor: p => `Dano dos projéteis: ${fmtN(p.dmg)} → ${fmtN(p.dmg * 1.3)} (+30%)`,
+    apply: p => { p.dmg *= 1.3; } },
   { id: 'fire', name: 'Cadência +20%', icon: 'chevrons', color: '#3df5ff', max: 8, weight: 10,
-    desc: 'Atire 20% mais rápido.', apply: p => { p.fireRate *= 1.2; } },
+    desc: 'Atire 20% mais rápido.',
+    descFor: p => `Cadência: ${fmtN(p.fireRate)} → ${fmtN(p.fireRate * 1.2)} tiros/s`,
+    apply: p => { p.fireRate *= 1.2; } },
   { id: 'multi', name: 'Tiro Múltiplo +1', icon: 'spread', color: '#4dffa6', max: 6, weight: 8,
-    desc: 'Dispara um projétil extra em leque.', apply: p => { p.multishot += 1; } },
+    desc: 'Dispara um projétil extra em leque.',
+    descFor: p => `Projéteis por tiro: ${p.multishot} → ${p.multishot + 1}`,
+    apply: p => { p.multishot += 1; } },
   { id: 'pierce', name: 'Perfuração +1', icon: 'pierce', color: '#a06bff', max: 4, weight: 8,
-    desc: 'Projéteis atravessam mais um inimigo.', apply: p => { p.pierce += 1; } },
-  { id: 'speed', name: 'Impulso +10%', icon: 'speed', color: '#3df5ff', max: 6, weight: 8,
-    desc: 'Seu movimento fica 10% mais rápido.', apply: p => { p.speed *= 1.1; } },
+    desc: 'Projéteis atravessam mais um inimigo.',
+    descFor: p => `Inimigos atravessados: ${p.pierce} → ${p.pierce + 1}`,
+    apply: p => { p.pierce += 1; } },
+  { id: 'speed', name: 'Impulso +20%', icon: 'speed', color: '#3df5ff', max: 6, weight: 8,
+    desc: 'Seu movimento fica 20% mais rápido.',
+    descFor: p => `Velocidade de movimento: ${fmtN(p.speed, 0)} → ${fmtN(p.speed * 1.2, 0)} (+20%)`,
+    apply: p => { p.speed *= 1.2; } },
   { id: 'hp', name: 'Blindagem +25', icon: 'heart', color: '#ff3d81', max: 8, weight: 9,
-    desc: 'Vida máxima +25 e recupera 35 de vida.', apply: p => { p.maxHp += 25; p.hp = Math.min(p.maxHp, p.hp + 35); } },
+    desc: 'Vida máxima +25 e recupera 35 de vida.',
+    descFor: p => `Vida máx.: ${fmtN(p.maxHp, 0)} → ${fmtN(p.maxHp + 25, 0)} · cura +35`,
+    apply: p => { p.maxHp += 25; p.hp = Math.min(p.maxHp, p.hp + 35); } },
   { id: 'magnet', name: 'Ímã +60%', icon: 'magnet', color: '#ffe14d', max: 4, weight: 7,
-    desc: 'Atrai orbes de mais longe e ganha +10% de XP.', apply: p => { p.magnet *= 1.6; p.xpMult *= 1.1; } },
+    desc: 'Atrai orbes de mais longe e ganha +10% de XP.',
+    descFor: p => `Ímã: ${fmtN(p.magnet, 0)} → ${fmtN(p.magnet * 1.6, 0)} · XP: +${fmtN((p.xpMult - 1) * 100, 0)}% → +${fmtN((p.xpMult * 1.1 - 1) * 100, 0)}%`,
+    apply: p => { p.magnet *= 1.6; p.xpMult *= 1.1; } },
   { id: 'dash', name: 'Dash Veloz', icon: 'dash', color: '#4dffa6', max: 4, weight: 7,
-    desc: 'Recarga do dash -25% e recupera 10 de vida.', apply: p => { p.dashCdMax *= 0.75; p.dashCd = Math.min(p.dashCd, p.dashCdMax); p.hp = Math.min(p.maxHp, p.hp + 10); } },
+    desc: 'Recarga do dash -25% e recupera 10 de vida.',
+    descFor: p => `Recarga do dash: ${fmtN(p.dashCdMax, 2)}s → ${fmtN(p.dashCdMax * 0.75, 2)}s (-25%) · cura +10`,
+    apply: p => { p.dashCdMax *= 0.75; p.dashCd = Math.min(p.dashCd, p.dashCdMax); p.hp = Math.min(p.maxHp, p.hp + 10); } },
   { id: 'crit', name: 'Crítico +12%', icon: 'crit', color: '#ffe14d', max: 5, weight: 8,
-    desc: 'Chance de dano crítico (x2) sobe 12%.', apply: p => { p.crit += 0.12; } },
+    desc: 'Chance de dano crítico (x2) sobe 12%.',
+    descFor: p => `Chance de crítico: ${fmtN(p.crit * 100, 0)}% → ${fmtN((p.crit + 0.12) * 100, 0)}% (dano x2)`,
+    apply: p => { p.crit += 0.12; } },
   { id: 'regen', name: 'Regeneração', icon: 'plus', color: '#4dffa6', max: 5, weight: 7,
-    desc: 'Recupera 1 de vida por segundo.', apply: p => { p.regen += 1; } },
+    desc: 'Recupera 1 de vida por segundo.',
+    descFor: p => `Regeneração: ${p.regen} → ${p.regen + 1} de vida/s`,
+    apply: p => { p.regen += 1; } },
   { id: 'nova', name: 'Nova de Energia', icon: 'nova', color: '#ff6b9d', max: 4, weight: 7,
-    desc: 'Inimigos explodem ao morrer, causando dano em área.', apply: p => { p.nova += 1; } },
+    desc: 'Inimigos explodem ao morrer, causando dano em área.',
+    descFor: p => { const r = 70 + p.nova * 14, d = 10 * p.nova; return `Nova: ${p.nova} → ${p.nova + 1} · raio ${r} → ${r + 14} · dano ${d} → ${d + 10} (+50% do dano)`; },
+    apply: p => { p.nova += 1; } },
   { id: 'heavy', name: 'Projétil Pesado', icon: 'heavy', color: '#b388ff', max: 5, weight: 8,
-    desc: 'Projéteis 22% maiores e 15% mais velozes.', apply: p => { p.bulletR *= 1.22; p.bulletSpeed *= 1.15; p.bulletLife *= 1.06; } }
+    desc: 'Projéteis 22% maiores e 15% mais velozes.',
+    descFor: p => `Projétil: raio ${fmtN(p.bulletR)} → ${fmtN(p.bulletR * 1.22)} · velocidade ${fmtN(p.bulletSpeed, 0)} → ${fmtN(p.bulletSpeed * 1.15, 0)} (+15%) · duração ${fmtN(p.bulletLife, 2)}s → ${fmtN(p.bulletLife * 1.06, 2)}s`,
+    apply: p => { p.bulletR *= 1.22; p.bulletSpeed *= 1.15; p.bulletLife *= 1.06; } }
 ];
 
 // ============================================================
@@ -947,7 +973,7 @@ function openLevelUp() {
     btn.style.setProperty('--c', u.color);
     btn.style.animationDelay = (i * 0.05) + 's';
     btn.innerHTML = `<span class="key">${i + 1}</span><span class="icon">${iconSvg(u.icon)}</span>
-      <span class="name">${u.name}</span><span class="desc">${u.desc}</span>
+      <span class="name">${u.name}</span><span class="desc">${u.descFor ? u.descFor(G.player) : u.desc}</span>
       <span class="lvl">NÍVEL <b>${c + 1}</b> / ${u.max}</span>`;
     btn.addEventListener('click', () => chooseUpgrade(i));
     el.cards.appendChild(btn);
