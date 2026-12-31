@@ -751,14 +751,28 @@ const COOP = {
   mode: 'off', room: '', hostId: '', roster: [], roomState: null, rooms: new Map(),
   inputs: new Map(), rosterPlayers: [], map: null, inMatch: false,
   lastSnapAt: 0, lastHostSeen: 0, hostState: 'lobby', snap: null,
-  seq: 0, pendingDash: false, heartTimer: null, snapTimer: null, inputTimer: null,
+  seq: 0, pendingDash: false, dashPkts: 0, heartTimer: null, snapTimer: null, inputTimer: null,
+  predX: null, predY: null, predDashT: 0, predDashDx: 0, predDashDy: 0, predDashQueued: false, predIgnore: 0,
+  vis: { players: new Map(), enemies: new Map(), bullets: new Map(), eBullets: new Map(), orbs: new Map(), hazards: new Map(), singuls: new Map() },
   statusText: 'Conectando…', statusClass: '',
   topicLobby: 'neonpurge/v1/lobby', topicPrefix: 'neonpurge/v1/r/',
   enc: new TextEncoder(), dec: new TextDecoder()
 };
+let COOP_ENT_ID = 0;
 const COOP_MAX = 4;
 const COOP_COLORS = ['#3df5ff', '#ffe14d', '#ff6b9d', '#7dffb0'];
-const COOP_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+// HiveMQ é o primário: o broker público EMQX descarta QoS 0 acima de ~10 msg/s
+// por cliente (~metade dos snapshots/inputs em 20 Hz), o que deixava o guest aos
+// trancos. EMQX fica como fallback, com cadência reduzida (ver coopPublishTiming).
+const COOP_BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+try {
+  const customBroker = new URLSearchParams(location.search).get('broker');
+  if (customBroker && /^wss?:\/\//i.test(customBroker)) {
+    const bi = COOP_BROKERS.indexOf(customBroker);
+    if (bi > 0) COOP_BROKERS.splice(bi, 1);
+    if (bi !== 0) COOP_BROKERS.unshift(customBroker);
+  }
+} catch (e) {}
 const COOP_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function coopCleanName(v) {
@@ -802,12 +816,23 @@ function coopSubscribe(topic) {
   const body = [pid >> 8, pid & 255].concat(coopMqttStr(topic), [0]);
   coopMqttSend(coopMqttPacket(0x82, body));
 }
-function coopPublish(topic, obj) {
+function coopJsonStr(obj, round) {
+  if (!round) return JSON.stringify(obj);
+  return JSON.stringify(obj, (k, v) => (typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : v));
+}
+function coopPublish(topic, obj, round) {
   if (!COOP.connected) return false;
-  const payload = JSON.stringify(obj);
+  const payload = coopJsonStr(obj, round);
   return coopMqttSend(coopMqttPacket(0x30, coopMqttRaw(topic, payload)));
 }
-function coopPublishRoom(obj) { return coopPublish(COOP.topicPrefix + COOP.room, obj); }
+function coopTopicIn() { return COOP.topicPrefix + COOP.room + '/in'; }
+function coopTopicOut() { return COOP.topicPrefix + COOP.room + '/out'; }
+// Host publica no tópico /out; clientes publicam no /in. Assim o host não recebe
+// os próprios snapshots e os clientes não recebem entradas de outros clientes.
+function coopPublishRoom(obj, round) {
+  const topic = COOP.mode === 'host' ? coopTopicOut() : coopTopicIn();
+  return coopPublish(topic, obj, round);
+}
 function coopPublishLobby(obj) { return coopPublish(COOP.topicLobby, obj); }
 function coopRequestList() { coopPublishLobby({ t: 'list', from: COOP.id }); }
 
@@ -879,7 +904,7 @@ function coopTryNextBroker() {
 function coopOnConnected() {
   COOP.connecting = false;
   coopSubscribe(COOP.topicLobby); COOP.lobbySubscribed = true;
-  if (COOP.room) coopSubscribe(COOP.topicPrefix + COOP.room);
+  if (COOP.room) coopSubscribe(COOP.mode === 'host' ? coopTopicIn() : coopTopicOut());
   if (state === 'coop') coopSetStatus('Conectado — crie ou entre em uma sala.', 'online');
   coopRequestList();
   if (COOP.mode === 'host' && COOP.room) { coopAnnounce(); if (!COOP.inMatch) coopSendRoomState(); }
@@ -902,7 +927,9 @@ function coopOnMessage(topic, msg) {
   if (!msg || typeof msg !== 'object') return;
   if (msg.from && msg.from === COOP.id) return;
   if (topic === COOP.topicLobby) { coopOnLobbyMessage(msg); return; }
-  if (COOP.room && topic === COOP.topicPrefix + COOP.room) coopOnRoomMessage(msg);
+  if (!COOP.room) return;
+  if (COOP.mode === 'host' && topic === coopTopicIn()) coopOnRoomMessage(msg);
+  else if (COOP.mode === 'client' && topic === coopTopicOut()) coopOnRoomMessage(msg);
 }
 function coopPruneRooms() {
   const now = Date.now();
@@ -999,9 +1026,14 @@ function coopStartHostTimers() {
   COOP.heartTimer = setInterval(() => {
     if (COOP.mode === 'host' && COOP.room && !COOP.inMatch) { coopAnnounce(); coopSendRoomState(); }
   }, 2000);
+  const timing = coopPublishTiming();
   COOP.snapTimer = setInterval(() => {
     if (COOP.mode === 'host' && COOP.inMatch && state !== 'over' && COOP.connected) coopSendSnapshot();
-  }, 100);
+  }, timing.snap);
+}
+function coopPublishTiming() {
+  const slow = /broker\.emqx\.io/i.test(COOP.broker || '');
+  return slow ? { snap: 100, input: 100 } : { snap: 50, input: 50 };
 }
 function coopStartClientTimers() {
   if (COOP.heartTimer) clearInterval(COOP.heartTimer);
@@ -1016,7 +1048,7 @@ function coopStartClientTimers() {
       if (state === 'coop') renderCoopScreen();
     }
   }, 1500);
-  COOP.inputTimer = setInterval(coopSendInput, 50);
+  COOP.inputTimer = setInterval(coopSendInput, coopPublishTiming().input);
 }
 function coopClearTimers() {
   if (COOP.heartTimer) clearInterval(COOP.heartTimer);
@@ -1036,6 +1068,7 @@ function coopLeaveRoom(quiet) {
   COOP.mode = 'off'; COOP.room = ''; COOP.hostId = ''; COOP.roster = []; COOP.rosterPlayers = [];
   COOP.roomState = null; COOP.inputs.clear(); COOP.inMatch = false; COOP.map = null;
   COOP.pendingDash = false; COOP.lastSnapAt = 0; COOP.lastHostSeen = 0; COOP.hostState = 'lobby';
+  coopResetVis();
   coopHideWait();
 }
 function coopAbandon() {
@@ -1094,7 +1127,7 @@ function coopCreateRoomNow() {
   COOP.mode = 'host'; COOP.hostId = COOP.id; COOP.room = coopNewCode();
   COOP.roster = [{ id: COOP.id, name: COOP.name, color: COOP_COLORS[0], skin: activeSkinId }];
   COOP.roomState = null; COOP.inMatch = false; COOP.lastHostSeen = 0;
-  coopSubscribe(COOP.topicPrefix + COOP.room);
+  coopSubscribe(coopTopicIn());
   coopAnnounce(); coopSendRoomState();
   coopStartHostTimers();
   coopSetStatus('Conectado — sala aberta.', 'online');
@@ -1107,7 +1140,7 @@ function coopJoinRoom(code) {
     if (!COOP.connected) { coopSetStatus('Sem conexão com o servidor.', 'error'); return; }
     COOP.mode = 'client'; COOP.room = String(code).toUpperCase(); COOP.hostId = '';
     COOP.roster = []; COOP.roomState = null; COOP.inMatch = false; COOP.lastHostSeen = Date.now();
-    coopSubscribe(COOP.topicPrefix + COOP.room);
+    coopSubscribe(coopTopicOut());
     coopPublishRoom({ t: 'join', from: COOP.id, name: COOP.name, skin: activeSkinId });
     coopStartClientTimers();
     coopSetStatus('Conectado — entrando na sala ' + COOP.room + '…', 'online');
@@ -1121,9 +1154,16 @@ function coopHostStartMatch() {
   SFX.unlock(); SFX.ui();
   COOP.rosterPlayers = COOP.roster.slice(0, COOP_MAX).map(p => Object.assign({}, p));
   COOP.inMatch = true; COOP.map = activeMapId;
-  coopPublishRoom({ t: 'start', from: COOP.id, code: COOP.room, players: COOP.rosterPlayers, map: activeMapId });
+  coopSendStart();
   coopPublishLobby({ t: 'bye', from: COOP.id, code: COOP.room });
   startCoopHostRun();
+}
+function coopSendStart() {
+  const msg = { t: 'start', from: COOP.id, code: COOP.room, players: COOP.rosterPlayers, map: COOP.map || activeMapId };
+  coopPublishRoom(msg);
+  // Reenvia para sobreviver a perda de QoS 0; o cliente ignora duplicatas.
+  setTimeout(() => { if (COOP.mode === 'host' && COOP.inMatch && COOP.room) coopPublishRoom(msg); }, 180);
+  setTimeout(() => { if (COOP.mode === 'host' && COOP.inMatch && COOP.room) coopPublishRoom(msg); }, 420);
 }
 function coopRenderRoster(list) {
   if (!el.coopRoster) return;
@@ -1222,35 +1262,135 @@ function startCoopClient(msg) {
   COOP.inMatch = true; COOP.lastSnapAt = 0; COOP.pendingDash = false;
   DEV.run = false; DEV.startBoss = null; hide(el.devLive);
   beginRun();
+  coopResetVis();
+  COOP.hostState = 'playing';
   coopStartClientTimers();
   coopShowWait('AGUARDANDO…', 'Recebendo o início da partida.');
   banner('CO-OP', 'CONECTADO À SALA', '#3df5ff', 1.5);
+}
+function coopResetVis() {
+  for (const k in COOP.vis) COOP.vis[k].clear();
+  COOP.predX = null; COOP.predY = null;
+  COOP.predDashT = 0; COOP.predDashQueued = false; COOP.predIgnore = 0; COOP.dashPkts = 0;
 }
 function coopSendSnapshot() {
   if (COOP.mode !== 'host' || !G || !G.players) return;
   const snap = coopSnapJson();
   snap.t = 'snap'; snap.from = COOP.id; snap.code = COOP.room; snap.state = state;
-  coopPublishRoom(snap);
+  coopPublishRoom(snap, true);
 }
+// Campos realmente usados pelo cliente para desenhar/HUD/predição. O resto
+// (IA, dano, timers internos, estado de simulação) fica só no host.
+const COOP_PLAYER_KEYS = ['id', 'name', 'color', 'skin', 'x', 'y', 'r', 'hp', 'maxHp', 'speed', 'level', 'xp', 'xpNext', 'angle', 'dead', 'dashCd', 'dashCdMax', 'dashT', 'dashDx', 'dashDy', 'iframe', 'hurtFlash', 'magnet'];
+const COOP_ENEMY_KEYS = ['type', 'x', 'y', 'r', 'hp', 'maxHp', 'color', 'sides', 't', 'seed', 'angle', 'flash', 'spawnT', 'introT', 'enraged', 'fuse', 'healPulse', 'dead'];
+const COOP_BOSS_KEYS = ['boss', 'hpShown', 'beamT', 'beamPhase', 'beamAngle', 'beamK', 'beamN', 'chargeState', 'chargeT', 'chargeFull', 'chargeDx', 'chargeDy', 'biteState', 'biteT', 'biteDx', 'biteDy', 'bladeA'];
+const COOP_BULLET_KEYS = ['x', 'y', 'vx', 'vy', 'r', 'life', 'crit', 'color', 'kind'];
+const COOP_EBULLET_KEYS = ['x', 'y', 'r', 'color', 't', 'home'];
+const COOP_ORB_KEYS = ['x', 'y', 'r', 't'];
+const COOP_HAZARD_KEYS = ['x', 'y', 'r', 't', 'max', 'color'];
+const COOP_SINGUL_KEYS = ['x', 'y', 'r', 'life', 'max', 't', 'rot'];
+const COOP_ARC_KEYS = ['x1', 'y1', 'x2', 'y2', 'color', 'life', 'max', 'seed'];
+const COOP_WAVE_KEYS = ['x', 'y', 'r', 'max', 'life', 'color', 'width'];
+const COOP_FLOAT_KEYS = ['x', 'y', 'text', 'color', 'size', 'life', 'max'];
 function coopSnapJson() {
   const ps = G.players && G.players.length ? G.players : [G.player];
-  const clone = o => Object.assign({}, o);
-  const bullets = G.bullets.map(b => { const o = clone(b); delete o.hit; return o; });
-  return {
-    time: G.time, wave: G.wave, waveTimer: G.waveTimer, bossAlive: G.bossAlive, cine: G.cine ? clone(G.cine) : null,
-    banner: G.banner ? clone(G.banner) : null, score: G.score, seconds: G.seconds, kills: G.kills,
-    shake: G.shake, flash: G.flash, dyingT: G.dyingT,
-    players: ps.map(p => JSON.parse(JSON.stringify(p))),
-    enemies: G.enemies.map(clone),
-    bullets,
-    eBullets: G.eBullets.map(clone),
-    orbs: G.orbs.map(clone),
-    hazards: G.hazards.map(clone),
-    singuls: G.singuls.map(clone),
-    arcs: G.arcs.map(clone),
-    waves: G.waves.map(clone),
-    floats: G.floats.map(clone)
+  const pick = (o, keys, extraEid) => {
+    const c = {};
+    for (const k of keys) if (o[k] !== undefined) c[k] = o[k];
+    if (extraEid) {
+      if (o.eid == null) o.eid = ++COOP_ENT_ID;
+      c.eid = o.eid;
+    }
+    return c;
   };
+  const prep = (arr, keys, extraEid) => {
+    const out = new Array(arr.length);
+    for (let i = 0; i < arr.length; i++) out[i] = pick(arr[i], keys, extraEid);
+    return out;
+  };
+  const prepEnemies = () => {
+    const out = new Array(G.enemies.length);
+    for (let i = 0; i < G.enemies.length; i++) {
+      const e = G.enemies[i];
+      const keys = e.type === 'boss' ? COOP_ENEMY_KEYS.concat(COOP_BOSS_KEYS) : COOP_ENEMY_KEYS;
+      out[i] = pick(e, keys, true);
+    }
+    return out;
+  };
+  return {
+    time: G.time, wave: G.wave, waveTimer: G.waveTimer, bossAlive: G.bossAlive, cine: G.cine ? Object.assign({}, G.cine) : null,
+    banner: G.banner ? Object.assign({}, G.banner) : null, score: G.score, seconds: G.seconds, kills: G.kills,
+    shake: G.shake, flash: G.flash, dyingT: G.dyingT,
+    players: prep(ps, COOP_PLAYER_KEYS, false),
+    enemies: prepEnemies(),
+    bullets: prep(G.bullets, COOP_BULLET_KEYS, true),
+    eBullets: prep(G.eBullets, COOP_EBULLET_KEYS, true),
+    orbs: prep(G.orbs, COOP_ORB_KEYS, true),
+    hazards: prep(G.hazards, COOP_HAZARD_KEYS, true),
+    singuls: prep(G.singuls, COOP_SINGUL_KEYS, true),
+    arcs: prep(G.arcs, COOP_ARC_KEYS, false),
+    waves: prep(G.waves, COOP_WAVE_KEYS, false),
+    floats: prep(G.floats, COOP_FLOAT_KEYS, false)
+  };
+}
+// Suaviza entidades entre snapshots a 20 Hz: cada entidade mantém posição de
+// exibição (_tx/_ty alvo + velocidade estimada) e desliza até o último estado.
+function coopSmoothList(list, mapKey, extrapolate) {
+  const map = COOP.vis[mapKey];
+  const out = [];
+  const seen = new Set();
+  const now = performance.now();
+  for (const src of list || []) {
+    if (!src || typeof src !== 'object') continue;
+    const id = src.eid != null ? src.eid : (src.id != null ? src.id : null);
+    if (id == null) { out.push(src); continue; }
+    seen.add(id);
+    let d = map.get(id);
+    if (!d) {
+      d = Object.assign({}, src);
+      d._sx = src.x; d._sy = src.y; d._lat = now;
+      d._tx = src.x; d._ty = src.y; d._vx = 0; d._vy = 0;
+      map.set(id, d);
+    } else {
+      // Velocidade vem do delta entre snapshots (não do alvo já extrapolado).
+      const dtS = (now - (d._lat || now)) / 1000;
+      let vx = 0, vy = 0;
+      if (extrapolate && dtS > 0.005) {
+        vx = (src.x - d._sx) / dtS; vy = (src.y - d._sy) / dtS;
+        const sp = hyp(vx, vy);
+        if (sp > 1600) { vx *= 1600 / sp; vy *= 1600 / sp; }
+      }
+      const px = d.x, py = d.y;
+      Object.assign(d, src);
+      d.x = px; d.y = py;
+      d._sx = src.x; d._sy = src.y; d._lat = now;
+      d._tx = src.x; d._ty = src.y;
+      d._vx = vx; d._vy = vy;
+    }
+    out.push(d);
+  }
+  for (const id of Array.from(map.keys())) if (!seen.has(id)) map.delete(id);
+  return out;
+}
+function coopSmoothStep(dt) {
+  if (!G) return;
+  const k = 1 - Math.exp(-dt * 28);
+  const step = (arr, extrapolate) => {
+    if (!arr) return;
+    for (const d of arr) {
+      if (!d || d._tx == null) continue;
+      if (extrapolate) { d._tx += d._vx * dt; d._ty += d._vy * dt; }
+      d.x += (d._tx - d.x) * k;
+      d.y += (d._ty - d.y) * k;
+    }
+  };
+  step(G.players, true);
+  step(G.enemies, true);
+  step(G.bullets, true);
+  step(G.eBullets, true);
+  step(G.orbs, true);
+  step(G.hazards, false);
+  step(G.singuls, false);
 }
 function coopApplySnapshot(msg) {
   if (!G) return;
@@ -1266,14 +1406,51 @@ function coopApplySnapshot(msg) {
   G.shake = Number(msg.shake) || 0;
   G.flash = Number(msg.flash) || 0;
   G.dyingT = Number(msg.dyingT) || 0;
-  G.players = Array.isArray(msg.players) ? msg.players : [];
-  G.player = G.players.find(p => p && p.id === COOP.id) || G.players[0] || G.player;
-  G.enemies = Array.isArray(msg.enemies) ? msg.enemies : [];
-  G.bullets = Array.isArray(msg.bullets) ? msg.bullets : [];
-  G.eBullets = Array.isArray(msg.eBullets) ? msg.eBullets : [];
-  G.orbs = Array.isArray(msg.orbs) ? msg.orbs : [];
-  G.hazards = Array.isArray(msg.hazards) ? msg.hazards : [];
-  G.singuls = Array.isArray(msg.singuls) ? msg.singuls : [];
+  const prevPlayer = G.player;
+  const list = Array.isArray(msg.players) ? msg.players : [];
+  const allySrc = [];
+  let ownSrc = null, ownIdx = 0;
+  for (const src of list) {
+    if (!src) continue;
+    if (src.id === COOP.id) { if (!ownSrc) { ownSrc = src; ownIdx = allySrc.length; } }
+    else allySrc.push(src);
+  }
+  let own = null;
+  if (ownSrc) {
+    const p = Object.assign({}, ownSrc);
+    const frozen = msg.state && msg.state !== 'playing';
+    if (COOP.predX == null) { COOP.predX = ownSrc.x; COOP.predY = ownSrc.y; }
+    const dx = ownSrc.x - COOP.predX, dy = ownSrc.y - COOP.predY, dist = hyp(dx, dy);
+    const moving = coopLocalMove().m > 0.05 || COOP.predDashT > 0;
+    if (ownSrc.dead || frozen) {
+      COOP.predX = ownSrc.x; COOP.predY = ownSrc.y; COOP.predDashT = 0;
+    } else if (COOP.predIgnore > 0) {
+      // dash previsto localmente: aguarda o host alcançar a mesma posição
+    } else if (dist > 130) {
+      COOP.predX = ownSrc.x; COOP.predY = ownSrc.y;
+    } else {
+      // corrige a deriva devagar: mais forte parado, sutil em movimento
+      const k = moving ? 0.06 : 0.25;
+      COOP.predX += dx * k; COOP.predY += dy * k;
+    }
+    p.x = COOP.predX; p.y = COOP.predY;
+    const prevCd = (prevPlayer && prevPlayer.dashCd) || 0;
+    // Durante a janela do dash previsto mantém o cooldown local; depois aceita o do host.
+    p.dashCd = COOP.predIgnore > 0 ? prevCd : p.dashCd;
+    if (COOP.predDashT > 0) { p.dashT = COOP.predDashT; p.dashDx = COOP.predDashDx; p.dashDy = COOP.predDashDy; }
+    else p.dashT = 0;
+    own = p;
+  }
+  const allies = coopSmoothList(allySrc, 'players', true);
+  if (own) allies.splice(Math.min(ownIdx, allies.length), 0, own);
+  G.players = allies.length ? allies : (prevPlayer ? [prevPlayer] : []);
+  G.player = own || G.players.find(p => p && p.id === COOP.id) || G.players[0] || prevPlayer;
+  G.enemies = coopSmoothList(msg.enemies, 'enemies', true);
+  G.bullets = coopSmoothList(msg.bullets, 'bullets', true);
+  G.eBullets = coopSmoothList(msg.eBullets, 'eBullets', true);
+  G.orbs = coopSmoothList(msg.orbs, 'orbs', true);
+  G.hazards = coopSmoothList(msg.hazards, 'hazards', false);
+  G.singuls = coopSmoothList(msg.singuls, 'singuls', false);
   G.arcs = Array.isArray(msg.arcs) ? msg.arcs : [];
   G.waves = Array.isArray(msg.waves) ? msg.waves : [];
   G.floats = Array.isArray(msg.floats) ? msg.floats : [];
@@ -1297,14 +1474,7 @@ function coopClientOnSnapshot(msg) {
   else if (G.player && G.player.dead) coopShowWait('VOCÊ FOI ABATIDO', 'Assistindo à equipe.');
   else coopHideWait();
 }
-function coopClientUpdate(dt) {
-  if (state === 'over') return;
-  if (G) G.time = (G.time || 0) + dt;
-  if (COOP.lastSnapAt && performance.now() - COOP.lastSnapAt > 7000) coopShowWait('CONEXÃO PERDIDA', 'O host parou de responder.');
-}
-function coopSendInput() {
-  if (COOP.mode !== 'client' || !COOP.inMatch || state !== 'playing' || !G || !G.player) return;
-  if (!COOP.connected) return;
+function coopLocalMove() {
   let dx = 0, dy = 0;
   if (keys.has('KeyW') || keys.has('ArrowUp')) dy -= 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) dy += 1;
@@ -1314,7 +1484,9 @@ function coopSendInput() {
     const jx = joy.x - joy.ox, jy = joy.y - joy.oy, m = hyp(jx, jy);
     if (m > 8) { const s = Math.min(1, m / 55); dx += jx / m * s; dy += jy / m * s; }
   }
-  const p = G.player;
+  return { dx, dy, m: hyp(dx, dy) };
+}
+function coopLocalAim(p) {
   let aim = p.angle || 0;
   if (touchAimActive()) {
     const t = nearestEnemy(p.x, p.y);
@@ -1322,8 +1494,66 @@ function coopSendInput() {
   } else if (mouse.moved) {
     aim = Math.atan2(mouse.y - p.y, mouse.x - p.x);
   }
-  coopPublishRoom({ t: 'input', from: COOP.id, seq: ++COOP.seq, dx, dy, aim, dash: COOP.pendingDash ? 1 : 0, fire: mouse.down ? 1 : 0 });
-  COOP.pendingDash = false;
+  return aim;
+}
+// Predição local do cliente: o movimento, a mira e o dash respondem na hora;
+// o host continua autoritativo (hp, dano, XP, projéteis e validação do dash).
+function coopClientPredict(dt) {
+  if (!G || !G.player || G.player.dead) return;
+  if (COOP.hostState && COOP.hostState !== 'playing') return;
+  if (G.cine) return; // cinemática de chefe congela o jogador também no host
+  const p = G.player;
+  if (COOP.predX == null) { COOP.predX = p.x; COOP.predY = p.y; }
+  COOP.predIgnore = Math.max(0, COOP.predIgnore - dt);
+  p.dashCd = Math.max(0, (p.dashCd || 0) - dt);
+  if (p.iframe > 0) p.iframe = Math.max(0, p.iframe - dt);
+  p.hurtFlash = Math.max(0, (p.hurtFlash || 0) - dt * 3);
+  const mv = coopLocalMove();
+  if (COOP.predDashQueued) {
+    COOP.predDashQueued = false;
+    if (p.dashCd <= 0 && COOP.predDashT <= 0) {
+      let ddx = mv.dx, ddy = mv.dy;
+      if (mv.m < 0.01) { ddx = Math.cos(p.angle); ddy = Math.sin(p.angle); }
+      const m = hyp(ddx, ddy) || 1;
+      COOP.predDashDx = ddx / m; COOP.predDashDy = ddy / m;
+      COOP.predDashT = 0.16; COOP.predIgnore = 0.4;
+      p.dashCd = p.dashCdMax; p.iframe = Math.max(p.iframe, 0.3);
+      G.dashId = (G.dashId || 0) + 1;
+    }
+  }
+  if (COOP.predDashT > 0) {
+    COOP.predDashT = Math.max(0, COOP.predDashT - dt);
+    COOP.predX += COOP.predDashDx * 1250 * dt;
+    COOP.predY += COOP.predDashDy * 1250 * dt;
+  } else if (mv.m > 0) {
+    const n = Math.min(1, mv.m);
+    COOP.predX += mv.dx / mv.m * n * p.speed * dt;
+    COOP.predY += mv.dy / mv.m * n * p.speed * dt;
+  }
+  COOP.predX = clamp(COOP.predX, p.r + 4, W - p.r - 4);
+  COOP.predY = clamp(COOP.predY, p.r + 4, H - p.r - 4);
+  p.x = COOP.predX; p.y = COOP.predY;
+  p.angle = coopLocalAim(p);
+  p.dashT = COOP.predDashT;
+  if (COOP.predDashT > 0) { p.dashDx = COOP.predDashDx; p.dashDy = COOP.predDashDy; }
+}
+function coopClientUpdate(dt) {
+  if (state === 'over') return;
+  if (G) G.time = (G.time || 0) + dt;
+  if (COOP.lastSnapAt && performance.now() - COOP.lastSnapAt > 7000) coopShowWait('CONEXÃO PERDIDA', 'O host parou de responder.');
+  if (G) { coopClientPredict(dt); coopSmoothStep(dt); }
+}
+function coopSendInput() {
+  if (COOP.mode !== 'client' || !COOP.inMatch || state !== 'playing' || !G || !G.player) return;
+  if (!COOP.connected) return;
+  const mv = coopLocalMove();
+  const p = G.player;
+  const aim = coopLocalAim(p);
+  // O dash vai repetido em 3 pacotes; o host valida o cooldown e ignora os extras.
+  let dash = 0;
+  if (COOP.pendingDash) { COOP.pendingDash = false; COOP.dashPkts = 2; dash = 1; }
+  else if (COOP.dashPkts > 0) { COOP.dashPkts--; dash = 1; }
+  coopPublishRoom({ t: 'input', from: COOP.id, seq: ++COOP.seq, dx: mv.dx, dy: mv.dy, aim, dash, fire: mouse.down ? 1 : 0 });
 }
 function activePlayers() {
   if (!G) return [];
@@ -2068,7 +2298,12 @@ function endGame() {
   el.stTime.textContent = fmtTime(G.seconds);
   show(el.over);
   SFX.over();
-  if (COOP.mode === 'host' && COOP.inMatch) coopSendSnapshot();
+  if (COOP.mode === 'host' && COOP.inMatch) {
+    coopSendSnapshot();
+    // Reenvia o estado final: um 'over' perdido deixava o guest preso na partida.
+    const resend = () => { if (COOP.mode === 'host' && COOP.inMatch && state === 'over') coopSendSnapshot(); };
+    setTimeout(resend, 250); setTimeout(resend, 600);
+  }
 }
 
 // ============================================================
@@ -2252,7 +2487,7 @@ function nearestEnemy(x, y) {
 
 function tryDash() {
   if (state !== 'playing' || G.cine) return;
-  if (COOP.mode === 'client' && COOP.inMatch) { COOP.pendingDash = true; return; }
+  if (COOP.mode === 'client' && COOP.inMatch) { COOP.pendingDash = true; COOP.predDashQueued = true; return; }
   const p = G.player;
   if (p.dashCd > 0 || p.dashT > 0) return;
   let dx = 0, dy = 0;
@@ -4741,7 +4976,7 @@ window.__NP = {
   COOP, COOP_MAX, openCoop, closeCoop, coopCreateRoomNow, coopJoinRoom, coopHostStartMatch,
   startCoopHostRun, setupHostCoopPlayers, startCoopClient, coopSnapJson, coopApplySnapshot,
   coopOnMessage, coopOnRoomMessage, coopLeaveRoom, renderCoopScreen, coopSetStatus, coopSendInput,
-  coopPublishRoom, coopPublishLobby, coopSendSnapshot,
+  coopPublishRoom, coopPublishLobby, coopSendSnapshot, coopSendStart, coopPublishTiming,
   activePlayers, nearestPlayerTo, updateRemotePlayers,
   startCoopTest(count) {
     coopClearTimers(); coopHideWait();
